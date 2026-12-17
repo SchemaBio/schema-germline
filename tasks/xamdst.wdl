@@ -23,6 +23,6 @@ task Xamdst {
     runtime {
         cpu: threads
         memory: "~{memory_gb}G"
-        docker: "schemabio/mapping:v1.1.0"
+        docker: "schemabio/mapping:v1.2.0"
     }
 }

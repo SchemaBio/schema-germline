@@ -6,7 +6,8 @@ import "tasks/bwamem.wdl" as BWAMEM
 import "tasks/gatk.wdl" as GATK
 import "tasks/whatshap.wdl" as WHATSHAP
 import "tasks/vep.wdl" as VEP
-import "tasks/sambamba.wdl" as SAMBAMBA
+# import "tasks/sambamba.wdl" as SAMBAMBA
+import "tasks/fastdup.wdl" as FASTDUP
 import "tasks/samtools.wdl" as SAMTOOLS
 import "tasks/xamdst.wdl" as XAMDST
 import "tasks/deepvariant.wdl" as DEEPVARIANT
@@ -94,13 +95,22 @@ workflow SingleWES {
             ref_fasta_name = ref_fasta_name,
             threads = 16
     }
-    call SAMBAMBA.SambambaMarkdup as Markdup {
+    call FASTDUP.FastDup as Markdup {
         input:
             prefix = prefix,
             bam = BwaAlign.out_bam,
             bai = BwaAlign.out_bai,
             threads = 16
     }
+
+    # 废弃的Markdup任务，使用Fastdup替代SamBamBa进行去重
+    # call SAMBAMBA.SambambaMarkdup as Markdup {
+    #     input:
+    #         prefix = prefix,
+    #         bam = BwaAlign.out_bam,
+    #         bai = BwaAlign.out_bai,
+    #         threads = 16
+    # }
 
     # 废弃的Markdup任务，使用Sambamba替代GATK进行去重
     # call GATK.MarkDuplicates as Markdup {
@@ -170,7 +180,7 @@ workflow SingleWES {
             hs_metric = CollectQCMetrics.hs_metric,
             sry_result = SamtoolsSexCheck.SRY_count,
             sry_cutoff = sry_sex_cutoff,
-            sambamba_stats = Markdup.sambamba_stats
+            stat_file = Markdup.fastdup_stats
     }
 
     # SNP InDel 分析

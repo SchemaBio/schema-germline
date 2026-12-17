@@ -100,7 +100,7 @@ task QCReport {
         File gatk_metric
         File hs_metric
         File sry_result
-        File sambamba_stats
+        File stat_file
         Int sry_cutoff
     }
 
@@ -116,7 +116,7 @@ task QCReport {
             --hs ~{hs_metric} \
             --sry ~{sry_result} \
             --sry-cutoff ~{sry_cutoff} \
-            --sambamba-stats ~{sambamba_stats}
+            --stat-file ~{stat_file}
     >>>
 
     output {

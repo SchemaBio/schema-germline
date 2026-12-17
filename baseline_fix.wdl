@@ -4,7 +4,8 @@ import "tasks/fastp.wdl" as FASTP
 import "tasks/germline.wdl" as GERMLINE
 import "tasks/cnvkit.wdl" as CNVKIT
 import "tasks/bwamem.wdl" as BWAMEM
-import "tasks/sambamba.wdl" as SAMBAMBA
+# import "tasks/sambamba.wdl" as SAMBAMBA
+import "tasks/fastdup.wdl" as FASTDUP
 
 struct PipelineSummary {
     String prefix
@@ -83,7 +84,7 @@ workflow CNVBaselineFix {
                 threads = bwa_threads
         }
 
-        call SAMBAMBA.SambambaMarkdup as Markdup {
+        call FASTDUP.FastDup as Markdup {
             input:
                 prefix = sample_prefix,
                 bam = BwaAlign.out_bam,

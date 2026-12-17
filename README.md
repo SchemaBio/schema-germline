@@ -46,18 +46,20 @@ git clone https://github.com/schemabio/schema-germline.git
 
 ```bash
 # 核心镜像
-docker pull docker.schema-bio.com/schemabio/germline:v0.1.3
-docker pull docker.schema-bio.com/schemabio/gatk:4.6.2.0
-docker pull docker.schema-bio.com/schemabio/deepvariant:1.10.0
-docker pull docker.schema-bio.com/schemabio/vep:116.0
-docker pull docker.schema-bio.com/schemabio/whatshap:2.8
-docker pull docker.schema-bio.com/schemabio/mapping:v1.0.0
-docker pull docker.schema-bio.com/schemabio/cnvkit:0.9.13.2
-docker pull docker.schema-bio.com/schemabio/cnvanno:v0.0.2
-docker pull docker.schema-bio.com/schemabio/expansionhunter:5.0.0
-docker pull docker.schema-bio.com/schemabio/stranger:v0.10.0.1
-docker pull docker.schema-bio.com/schemabio/automap:1.3
-docker pull docker.schema-bio.com/schemabio/tiea_wes:2.0.1
+docker pull schemabio/germline:v0.3.0
+docker pull schemabio/gatk:4.6.2.0
+docker pull schemabio/deepvariant:1.10.0
+docker pull schemabio/vep:116.0
+docker pull schemabio/whatshap:2.8
+docker pull schemabio/mapping:v1.2.0
+docker pull schemabio/cnvkit:0.9.13.2
+docker pull schemabio/cnvanno:v0.0.2
+docker pull schemabio/expansionhunter:5.0.0
+docker pull schemabio/stranger:v0.10.0.1
+docker pull schemabio/automap:1.3
+docker pull schemabio/tiea_wes:2.0.1
+docker pull schemabio/glnexus:v1.4.1
+docker pull schemabio/peddy:0.4.8
 ```
 
 ### 3. 准备配置文件
@@ -124,7 +126,7 @@ miniwdl run trio.wdl \
 - `/opt/schema-germline/scripts/initialize_vcf.py`：样本提取、VCF 初始化和规范化。
 - `/opt/schema-germline/scripts/infer_vcf_sex.py`：根据拆分前 X 染色体变异记录推算性别。
 
-报表继续调用 `/opt/schema-germline/scripts/vep_report.py`。发布的 germline 镜像须封装当前版本的这三个脚本；不通过 WDL `File` 输入传入脚本。当前默认镜像名沿用 `docker.schema-bio.com/schemabio/germline:v0.1.7`，VEP 镜像沿用 `docker.schema-bio.com/schemabio/vep:116.0`。
+报表继续调用 `/opt/schema-germline/scripts/vep_report.py`。发布的 germline 镜像须封装当前版本的这三个脚本；不通过 WDL `File` 输入传入脚本。当前默认镜像名沿用 `schemabio/germline:v0.3.0`，VEP 镜像沿用 `schemabio/vep:116.0`。
 
 hg19/hg38 使用同一份 WDL，不维护两套 JSON；参考配置由 Octopus 注入：
 
@@ -189,7 +191,8 @@ schema-germline/
 ├── tasks/              # 任务模块
 │   ├── fastp.wdl       # 质控过滤
 │   ├── bwamem.wdl      # BWA比对
-│   ├── sambamba.wdl    # 标记重复
+│   ├── fastdup.wdl     # 标记重复（FastDup）
+│   ├── sambamba.wdl    # 标记重复（Sambamba，备用）
 │   ├── samtools.wdl    # SAMtools工具
 │   ├── xamdst.wdl      # 质控统计
 │   ├── gatk.wdl        # GATK工具

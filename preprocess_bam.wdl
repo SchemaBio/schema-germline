@@ -2,7 +2,8 @@ version 1.2
 
 import "tasks/fastp.wdl" as FASTP
 import "tasks/bwamem.wdl" as BWAMEM
-import "tasks/sambamba.wdl" as SAMBAMBA
+# import "tasks/sambamba.wdl" as SAMBAMBA
+import "tasks/fastdup.wdl" as FASTDUP
 
 workflow PreBam {
     input {
@@ -33,7 +34,7 @@ workflow PreBam {
             ref_fasta_name = ref_fasta_name,
             threads = threads
     }
-    call SAMBAMBA.SambambaMarkdup as Markdup {
+    call FASTDUP.FastDup as Markdup {
         input:
             prefix = prefix,
             bam = BwaAlign.out_bam,
@@ -44,7 +45,7 @@ workflow PreBam {
     output {
         File out_bam = Markdup.markdup_bam
         File out_bai = Markdup.markdup_bai
-        File sambamba_stats = Markdup.sambamba_stats
+        File stat_file = Markdup.fastdup_stats
         File qc_report = Fastp.json_report
     }
 }

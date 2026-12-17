@@ -7,7 +7,8 @@ import "tasks/bwamem.wdl" as BWAMEM
 import "tasks/gatk.wdl" as GATK
 import "tasks/whatshap.wdl" as WHATSHAP
 import "tasks/vep.wdl" as VEP
-import "tasks/sambamba.wdl" as SAMBAMBA
+# import "tasks/sambamba.wdl" as SAMBAMBA
+import "tasks/fastdup.wdl" as FASTDUP
 import "tasks/samtools.wdl" as SAMTOOLS
 import "tasks/xamdst.wdl" as XAMDST
 import "tasks/deepvariant.wdl" as DEEPVARIANT
@@ -113,7 +114,7 @@ workflow TrioWES {
                 ref_fasta_name = ref_fasta_name,
                 threads = 16
         }
-        call SAMBAMBA.SambambaMarkdup as Markdup {
+        call FASTDUP.FastDup as Markdup {
             input:
                 prefix = meta_info.members[i],
                 bam = BwaAlign.out_bam,
@@ -176,7 +177,7 @@ workflow TrioWES {
                 hs_metric = CollectQCMetrics.hs_metric,
                 sry_result = SamtoolsSexCheck.SRY_count,
                 sry_cutoff = sry_sex_cutoff,
-                sambamba_stats = Markdup.sambamba_stats
+                stat_file = Markdup.fastdup_stats
         }
 
         # DeepVariant 变异检测
