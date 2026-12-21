@@ -11,15 +11,20 @@ task SamtoolsSexCheck {
         TaskRuntime runtime_cfg
     }
 
+    Map[String, String] sry_region_map = {
+        "GRCh38": "Y:2786855-2787682",
+        "GRCh37": "Y:2654896-2655723"
+    }
+    String? resolved_sry_region = if contains_key(sry_region_map, assembly) then sry_region_map[assembly] else None
+
     command <<<
-        if [ "~{assembly}" == "GRCh38" ]; then
-            samtools view ~{bam} Y:2786855-2787682 | wc -l > ~{prefix}.SRY.count.txt
-        elif [ "~{assembly}" == "GRCh37" ]; then
-            samtools view ~{bam} Y:2654896-2655723 | wc -l > ~{prefix}.SRY.count.txt
-        else
+        sry_region="~{select_first([resolved_sry_region, ""])}"
+        if [ -z "$sry_region" ]; then
             echo "Unsupported assembly: ~{assembly}" >&2
             exit 1
         fi
+
+        samtools view ~{bam} "${sry_region}" | wc -l > ~{prefix}.SRY.count.txt
     >>>
 
     output {

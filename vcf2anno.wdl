@@ -5,6 +5,59 @@ import "tasks/vcf2anno.wdl" as VCF
 import "tasks/vep.wdl" as VEP
 import "tasks/germline.wdl" as GERMLINE
 
+struct VcfPreprocessingStats {
+    Int input_records
+    Int eligible_input_records
+    Int excluded_reference_gt
+    Int excluded_missing_or_partial_gt
+    Int excluded_unsupported_type
+    Int unsupported_called_alleles
+    Int excluded_after_normalization
+    Int normalized_variants
+    String sample_name
+    String assembly
+    Map[String, String] chromosome_renames
+    Boolean quality_filter_applied
+    Boolean filter_status_filter_applied
+}
+
+struct SexInferenceResult {
+    String method
+    String sex
+    String reason
+    Int x_sum
+    Int x_hom
+    Int x_haploid_alt
+    Int numerator
+    Float? ratio
+    Int minimum_sites
+    Float female_max_ratio
+    Float male_min_ratio
+    String counting_basis
+    String warning
+    String sample_name
+}
+
+struct VCF2AnnoSummary {
+    String pipeline
+    String version
+    String status
+    String prefix
+    String assembly
+    String sample_name
+    String vep_version
+    String clinvar_version
+    Boolean vep_skipped
+    File normalized_vcf
+    File normalized_vcf_tbi
+    File annotated_vcf
+    File annotated_vcf_tbi
+    File snp_indel
+    VcfPreprocessingStats preprocessing
+    SexInferenceResult sex_inference
+    File sex_explanation
+}
+
 workflow VCF2Anno {
     input {
         String prefix
@@ -29,7 +82,7 @@ workflow VCF2Anno {
     TaskRuntime init_base_rt = if contains_key(runtime_map, "InitializeVcf") then runtime_map["InitializeVcf"] else runtime_map["Germline"]
     TaskRuntime init_rt = TaskRuntime {
         container: init_base_rt.container,
-        cpu: if threads > 4 then 4 else threads,
+        cpu: min(threads, 4),
         memory: init_base_rt.memory
     }
 
@@ -101,19 +154,26 @@ workflow VCF2Anno {
         File preprocessing = InitializeVcf.preprocessing
         File sex_inference = InferSex.sex_inference
         File sex_explanation = InferSex.sex_explanation
-        File summary = write_json(object {
-            pipeline: "VCF2Anno", version: "v0.1.0", status: "Success",
-            prefix: prefix, assembly: assembly, sample_name: InitializeVcf.selected_sample,
-            vep_version: "116.0", clinvar_version: clinvar_version,
-            vep_skipped: InitializeVcf.variant_count == 0,
-            normalized_vcf: InitializeVcf.normalized_vcf,
-            normalized_vcf_tbi: InitializeVcf.normalized_vcf_tbi,
-            annotated_vcf: IndexAnnotatedVcf.annotated_vcf,
-            annotated_vcf_tbi: IndexAnnotatedVcf.annotated_vcf_tbi,
-            snp_indel: SNPInDelReport.snp_indel_result,
-            preprocessing: read_json(InitializeVcf.preprocessing),
-            sex_inference: read_json(InferSex.sex_inference),
-            sex_explanation: InferSex.sex_explanation
-        })
+        File summary = write_json(
+            VCF2AnnoSummary {
+                pipeline: "VCF2Anno",
+                version: "v0.1.0",
+                status: "Success",
+                prefix: prefix,
+                assembly: assembly,
+                sample_name: InitializeVcf.selected_sample,
+                vep_version: "116.0",
+                clinvar_version: clinvar_version,
+                vep_skipped: InitializeVcf.variant_count == 0,
+                normalized_vcf: InitializeVcf.normalized_vcf,
+                normalized_vcf_tbi: InitializeVcf.normalized_vcf_tbi,
+                annotated_vcf: IndexAnnotatedVcf.annotated_vcf,
+                annotated_vcf_tbi: IndexAnnotatedVcf.annotated_vcf_tbi,
+                snp_indel: SNPInDelReport.snp_indel_result,
+                preprocessing: read_json(InitializeVcf.preprocessing),
+                sex_inference: read_json(InferSex.sex_inference),
+                sex_explanation: InferSex.sex_explanation
+            }
+        )
     }
 }

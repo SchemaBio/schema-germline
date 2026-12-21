@@ -10,12 +10,15 @@ task AutoMap {
         TaskRuntime runtime_cfg
     }
 
+    Map[String, String] assembly_map = {
+        "GRCh38": "hg38",
+        "GRCh37": "hg19"
+    }
+    String? resolved_assembly = if contains_key(assembly_map, assembly) then assembly_map[assembly] else None
+
     command <<<
-        if [ "~{assembly}" == "GRCh38" ]; then
-            fix_assembly="hg38"
-        elif [ "~{assembly}" == "GRCh37" ]; then
-            fix_assembly="hg19"
-        else
+        fix_assembly="~{select_first([resolved_assembly, ""])}"
+        if [ -z "$fix_assembly" ]; then
             echo "Unsupported assembly: ~{assembly}" >&2
             exit 1
         fi

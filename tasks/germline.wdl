@@ -52,12 +52,15 @@ task TargetBed {
         TaskRuntime runtime_cfg
     }
 
+    Map[String, String] target_bed_map = {
+        "GRCh38": "/opt/schema-germline/assets/Gencode.GRCh38.cnvkit.target.bed",
+        "GRCh37": "/opt/schema-germline/assets/Gencode.GRCh37.cnvkit.target.bed"
+    }
+    String? resolved_target_bed = if contains_key(target_bed_map, assembly) then target_bed_map[assembly] else None
+
     command <<<
-        if [ "~{assembly}" == "GRCh38" ]; then
-            excludeble_bed="/opt/schema-germline/assets/Gencode.GRCh38.cnvkit.target.bed"
-        elif [ "~{assembly}" == "GRCh37" ]; then
-            excludeble_bed="/opt/schema-germline/assets/Gencode.GRCh37.cnvkit.target.bed"
-        else
+        excludeble_bed="~{select_first([resolved_target_bed, ""])}"
+        if [ -z "$excludeble_bed" ]; then
             echo "Unsupported assembly: ~{assembly}" >&2
             exit 1
         fi
@@ -87,17 +90,21 @@ task FingerPrint {
         TaskRuntime runtime_cfg
     }
 
+    String ref_fasta = join_paths(ref_dir, fasta)
+    Map[String, String] assembly_map = {
+        "GRCh38": "grch38",
+        "GRCh37": "grch37"
+    }
+    String? resolved_assembly = if contains_key(assembly_map, assembly) then assembly_map[assembly] else None
+
     command <<<
-        if [ "~{assembly}" == "GRCh38" ]; then
-            fix_assembly="grch38"
-        elif [ "~{assembly}" == "GRCh37" ]; then
-            fix_assembly="grch37"
-        else
+        fix_assembly="~{select_first([resolved_assembly, ""])}"
+        if [ -z "$fix_assembly" ]; then
             echo "Unsupported assembly: ~{assembly}" >&2
             exit 1
         fi
 
-        python3 /opt/schema-germline/scripts/sample_fingerprint.py -b ~{bam} -f ~{ref_dir}/~{fasta} \
+        python3 /opt/schema-germline/scripts/sample_fingerprint.py -b ~{bam} -f ~{ref_fasta} \
             -s /opt/schema-germline/assets/pengelly_snp.txt -a ${fix_assembly} -t ~{runtime_cfg.cpu} \
             --format json -o ~{prefix}.fingerprint.json
     >>>
@@ -216,12 +223,15 @@ task ROHReport {
         TaskRuntime runtime_cfg
     }
 
+    Map[String, String] target_bed_map = {
+        "GRCh38": "/opt/schema-germline/assets/Gencode.GRCh38.cnvkit.target.bed",
+        "GRCh37": "/opt/schema-germline/assets/Gencode.GRCh37.cnvkit.target.bed"
+    }
+    String? resolved_bed = if contains_key(target_bed_map, assembly) then target_bed_map[assembly] else None
+
     command <<<
-        if [ "~{assembly}" == "GRCh38" ]; then
-            bed=/opt/schema-germline/assets/Gencode.GRCh38.cnvkit.target.bed
-        elif [ "~{assembly}" == "GRCh37" ]; then
-            bed=/opt/schema-germline/assets/Gencode.GRCh37.cnvkit.target.bed
-        else
+        bed="~{select_first([resolved_bed, ""])}"
+        if [ -z "$bed" ]; then
             echo "Unsupported assembly: ~{assembly}" >&2
             exit 1
         fi

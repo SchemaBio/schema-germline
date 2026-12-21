@@ -15,6 +15,13 @@ task ExpansionHunter {
         TaskRuntime runtime_cfg
     }
 
+    String ref_fasta = join_paths(ref_dir, fasta)
+    Map[String, String] assembly_map = {
+        "GRCh38": "grch38",
+        "GRCh37": "grch37"
+    }
+    String? resolved_assembly = if contains_key(assembly_map, assembly) then assembly_map[assembly] else None
+
     command <<<
         sex="female"
         number=$(cat ~{sry_file})
@@ -24,18 +31,15 @@ task ExpansionHunter {
             sex="female"
         fi
 
-        if [ "~{assembly}" == "GRCh38" ]; then
-            fix_assembly="grch38"
-        elif [ "~{assembly}" == "GRCh37" ]; then
-            fix_assembly="grch37"
-        else
+        fix_assembly="~{select_first([resolved_assembly, ""])}"
+        if [ -z "$fix_assembly" ]; then
             echo "Unsupported assembly: ~{assembly}" >&2
             exit 1
         fi
 
         ExpansionHunter \
             --reads ~{bam} \
-            --reference ~{ref_dir}/~{fasta} \
+            --reference ~{ref_fasta} \
             --variant-catalog /app/ExpansionHunter-v5.0.0-linux_x86_64/variant_catalog/${fix_assembly}/variant_catalog.json \
             --output-prefix ~{prefix} \
             -n ~{runtime_cfg.cpu} \

@@ -13,13 +13,15 @@ task InitializeVcf {
         TaskRuntime runtime_cfg
     }
 
+    String ref_fasta = join_paths(ref_dir, fasta)
+
     command <<<
         set -euo pipefail
         python3 /opt/schema-germline/scripts/initialize_vcf.py \
             --prefix "~{prefix}" \
             --vcf "~{vcf}" \
             --assembly "~{assembly}" \
-            --reference "~{ref_dir}/~{fasta}" \
+            --reference "~{ref_fasta}" \
             --sample-name "~{select_first([sample_name, ""])}" \
             --threads ~{runtime_cfg.cpu}
     >>>

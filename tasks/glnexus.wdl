@@ -114,6 +114,8 @@ task ProbandFamilyVCF {
         TaskRuntime runtime_cfg
     }
 
+    String ref_fasta = join_paths(ref_dir, fasta)
+
     command <<<
         set -euo pipefail
         # Bound the entire operation, including blocked I/O and all pipe stages.
@@ -127,7 +129,7 @@ task ProbandFamilyVCF {
             echo "ProbandFamilyVCF requires a proband and two parents" >&2
             exit 1
         fi
-        reference="~{ref_dir}/~{fasta}"
+        reference="~{ref_fasta}"
         expression='GT[0]="alt" && ALT!="<NON_REF>" && ALT!="<*>" && ALT!="*"'
         log_phase normalize-proband
         bcftools norm -f "$reference" -O z -o proband.normalized.vcf.gz "~{proband_vcf}"

@@ -12,9 +12,11 @@ task MitochondrialMutect2 {
         TaskRuntime runtime_cfg
     }
 
+    String ref_fasta = join_paths(ref_dir, fasta)
+
     command <<<
         gatk Mutect2 \
-            -R ~{ref_dir}/~{fasta} \
+            -R ~{ref_fasta} \
             -L MT \
             --mitochondria-mode \
             -I ~{bam} \
@@ -22,7 +24,7 @@ task MitochondrialMutect2 {
 
         gatk FilterMutectCalls \
             -V ~{prefix}.mt.vcf.gz \
-            -R ~{ref_dir}/~{fasta} \
+            -R ~{ref_fasta} \
             -O ~{prefix}.mt.filtered.vcf.gz
         
         gatk SelectVariants \
@@ -55,6 +57,8 @@ task LeftAlignAndTrimVariants {
         TaskRuntime runtime_cfg
     }
 
+    String ref_fasta = join_paths(ref_dir, fasta)
+
     command <<<
         set -euo pipefail
         read_vcf() {
@@ -69,7 +73,7 @@ task LeftAlignAndTrimVariants {
         # Splitting/trimming multiallelics can emit a later allele before an
         # earlier indel. Build the index only after sorting all normalized rows.
         gatk LeftAlignAndTrimVariants \
-            -R "~{ref_dir}/~{fasta}" \
+            -R "~{ref_fasta}" \
             -V "~{vcf}" \
             -O normalized.unsorted.vcf.gz \
             --split-multi-allelics \
@@ -153,6 +157,8 @@ task CollectQCMetrics {
         TaskRuntime runtime_cfg
     }
 
+    String ref_fasta = join_paths(ref_dir, fasta)
+
     command <<<
         # gatk CollectInsertSizeMetrics \
         #     -I ~{bam} \
@@ -165,13 +171,13 @@ task CollectQCMetrics {
 
         gatk CollectAlignmentSummaryMetrics \
             -I ~{bam} \
-            -R ~{ref_dir}/~{fasta} \
+            -R ~{ref_fasta} \
             -O ~{prefix}.metrics.txt
 
         gatk BedToIntervalList \
             -I ~{bed} \
             -O ~{prefix}.interval_list \
-            -SD ~{ref_dir}/~{fasta}
+            -SD ~{ref_fasta}
 
         gatk CollectHsMetrics \
             -BI ~{prefix}.interval_list \

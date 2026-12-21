@@ -23,12 +23,6 @@ import "tasks/cnvanno.wdl" as CNVANNO
 import "tasks/glnexus.wdl" as GLNEXUS
 import "tasks/peddy.wdl" as PEDDY
 
-struct MetaFasta {
-    Array[String] members
-    Array[File] read_1
-    Array[File] read_2
-}
-
 # 输出类型定义
 struct PipelineSummary {
     String prefix

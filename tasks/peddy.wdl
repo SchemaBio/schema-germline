@@ -12,14 +12,17 @@ task Peddy {
         TaskRuntime runtime_cfg
     }
 
+    Map[String, String] sites_map = {
+        "GRCh38": "/app/peddy/GRCH38.sites",
+        "GRCh37": "/app/peddy/GRCH37.sites"
+    }
+    String? resolved_sites = if contains_key(sites_map, assembly) then sites_map[assembly] else None
+
     command <<<
         set -e
-    
-        if [ "~{assembly}" == "GRCh38" ]; then
-            fix_assembly="/app/peddy/GRCH38.sites"
-        elif [ "~{assembly}" == "GRCh37" ]; then
-            fix_assembly="/app/peddy/GRCH37.sites"
-        else
+
+        fix_assembly="~{select_first([resolved_sites, ""])}"
+        if [ -z "$fix_assembly" ]; then
             echo "Unsupported assembly: ~{assembly}" >&2
             exit 1
         fi

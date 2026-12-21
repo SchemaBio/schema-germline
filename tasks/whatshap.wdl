@@ -14,9 +14,11 @@ task Whatshap {
         TaskRuntime runtime_cfg
     }
 
+    String ref_fasta = join_paths(ref_dir, fasta)
+
     command <<<
         whatshap phase \
-            --reference=~{ref_dir}/~{fasta} \
+            --reference=~{ref_fasta} \
             -o ~{prefix}.phase.vcf \
             ~{vcf} \
             ~{bam}

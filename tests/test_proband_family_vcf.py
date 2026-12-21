@@ -33,7 +33,7 @@ class ProbandFamilyTest(unittest.TestCase):
             'sep(" ", parent_gvcf_tbis)': " ".join(f"{s}.vcf.gz.tbi" for s in parent_order),
             'sep(" ", sample_names)': "proband father mother",
             'sep(",", sample_names)': "proband,father,mother",
-            'ref_dir': '.', 'fasta': 'ref.fa', 'runtime_cfg.cpu': '1', 'max_seconds': str(max_seconds),
+            'ref_fasta': 'ref.fa', 'runtime_cfg.cpu': '1', 'max_seconds': str(max_seconds),
         }
         command = textwrap.dedent(re.sub(r"~\{([^}]+)\}", lambda m: inputs[m[1]], block))
         setup = "set -euo pipefail\ncd /tmp\n"

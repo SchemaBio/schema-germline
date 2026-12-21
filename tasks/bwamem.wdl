@@ -12,14 +12,16 @@ task BwaAlign {
         TaskRuntime runtime_cfg
     }
 
+    String ref_fasta = join_paths(ref_dir, ref_fasta_name)
+
     command <<<
         set -euo pipefail
         
         # minibwa 为首选；线程数不决定比对工具，索引、CPU 和内存决定可用性。
         USE_MINIBWA=false
         if command -v minibwa >/dev/null 2>&1 && \
-           [ -r "~{ref_dir}/~{ref_fasta_name}.l2b" ] && [ -s "~{ref_dir}/~{ref_fasta_name}.l2b" ] && \
-           [ -r "~{ref_dir}/~{ref_fasta_name}.mbw" ] && [ -s "~{ref_dir}/~{ref_fasta_name}.mbw" ] && \
+           [ -r "~{ref_fasta}.l2b" ] && [ -s "~{ref_fasta}.l2b" ] && \
+           [ -r "~{ref_fasta}.mbw" ] && [ -s "~{ref_fasta}.mbw" ] && \
            grep -q -E "avx2|avx512" /proc/cpuinfo; then
             MEM_KB=$(grep MemTotal /proc/meminfo | awk '{print $2}')
             if [ "$MEM_KB" -gt 16777216 ]; then
@@ -33,7 +35,7 @@ task BwaAlign {
             echo "[WARN] minibwa is unavailable on this node; checking standard BWA fallback."
             command -v bwa >/dev/null 2>&1 || { echo "[ERROR] Neither minibwa nor standard BWA is usable." >&2; exit 1; }
             for suffix in amb ann bwt pac sa; do
-                [ -r "~{ref_dir}/~{ref_fasta_name}.$suffix" ] && [ -s "~{ref_dir}/~{ref_fasta_name}.$suffix" ] || \
+                [ -r "~{ref_fasta}.$suffix" ] && [ -s "~{ref_fasta}.$suffix" ] || \
                     { echo "[ERROR] minibwa is unavailable and standard BWA index .$suffix is missing or empty." >&2; exit 1; }
             done
         fi
@@ -45,7 +47,7 @@ task BwaAlign {
             minibwa map \
                 -R "@RG\tID:~{prefix}\tSM:~{prefix}\tPL:SchemaBio\tPU:Germline" \
                 -t ~{runtime_cfg.cpu} \
-                ~{ref_dir}/~{ref_fasta_name} \
+                ~{ref_fasta} \
                 ~{read_1} ~{read_2} | \
             samtools sort -@ 4 -m 2G -o ~{prefix}.sorted.bam -
 
@@ -53,7 +55,7 @@ task BwaAlign {
             # bwa-mem2 mem \
             #     -t ~{runtime_cfg.cpu} \
             #     -M -R "@RG\tID:~{prefix}\tSM:~{prefix}\tPL:SchemaBio\tPU:Germline" \
-            #     ~{ref_dir}/~{ref_fasta_name} \
+            #     ~{ref_fasta} \
             #     ~{read_1} ~{read_2} | \
             # samtools sort -@ 4 -m 2G -o ~{prefix}.sorted.bam -
         else
@@ -61,7 +63,7 @@ task BwaAlign {
             bwa mem \
                 -t ~{runtime_cfg.cpu} \
                 -M -R "@RG\tID:~{prefix}\tSM:~{prefix}\tPL:SchemaBio\tPU:Germline" \
-                ~{ref_dir}/~{ref_fasta_name} \
+                ~{ref_fasta} \
                 ~{read_1} ~{read_2} | \
             samtools sort -@ 4 -m 2G -o ~{prefix}.sorted.bam -
         fi

@@ -48,7 +48,7 @@ class LeftAlignOutputTest(unittest.TestCase):
         if command is None:
             source = (ROOT / "tasks/gatk.wdl").read_text(encoding="utf-8")
             command = re.search(r"task LeftAlignAndTrimVariants\s*\{.*?command <<<(.*?)>>>",source,re.S).group(1)
-        values={"ref_dir":".","fasta":"ref.fa","vcf":"input.vcf","prefix":"fixture"}
+        values={"ref_fasta":"ref.fa","vcf":"input.vcf","prefix":"fixture"}
         command=textwrap.dedent(re.sub(r"~\{([^}]+)\}",lambda m:values[m[1]],command))
         setup=SETUP
         if failure:

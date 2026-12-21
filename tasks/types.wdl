@@ -5,3 +5,9 @@ struct TaskRuntime {
     Int cpu
     String memory
 }
+
+struct MetaFasta {
+    Array[String] members
+    Array[File] read_1
+    Array[File] read_2
+}
