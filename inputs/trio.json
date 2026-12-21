@@ -25,5 +25,6 @@
     "TrioWES.cnv_dup_threshold": 2.5,
     "TrioWES.cnv_del_threshold": 1.5,
     "TrioWES.cache_dir": "/mnt/data/database/vep",
-    "TrioWES.schema_bundle": "/mnt/data/database/schema_bundle"
+    "TrioWES.schema_bundle": "/mnt/data/database/schema_bundle",
+    "TrioWES.runtime_config": "/path/to/schema-germline/conf/runtime.32C.json"
 }

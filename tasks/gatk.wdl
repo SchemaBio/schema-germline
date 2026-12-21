@@ -1,5 +1,7 @@
 version 1.2
 
+import "types.wdl"
+
 task MitochondrialMutect2 {
     input {
         String prefix
@@ -7,11 +9,14 @@ task MitochondrialMutect2 {
         File bai
         String fasta
         Directory ref_dir
+        TaskRuntime runtime_cfg
     }
+
+    String ref_fasta = join_paths(ref_dir, fasta)
 
     command <<<
         gatk Mutect2 \
-            -R ~{ref_dir}/~{fasta} \
+            -R ~{ref_fasta} \
             -L MT \
             --mitochondria-mode \
             -I ~{bam} \
@@ -19,7 +24,7 @@ task MitochondrialMutect2 {
 
         gatk FilterMutectCalls \
             -V ~{prefix}.mt.vcf.gz \
-            -R ~{ref_dir}/~{fasta} \
+            -R ~{ref_fasta} \
             -O ~{prefix}.mt.filtered.vcf.gz
         
         gatk SelectVariants \
@@ -35,8 +40,10 @@ task MitochondrialMutect2 {
         File pass_vcf_tbi = "~{prefix}.mt.pass.vcf.gz.tbi"
     }
 
-    runtime {
-        docker: "schemabio/gatk:4.6.2.0"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }
 
@@ -47,7 +54,10 @@ task LeftAlignAndTrimVariants {
         File vcf_tbi
         String fasta
         Directory ref_dir
+        TaskRuntime runtime_cfg
     }
+
+    String ref_fasta = join_paths(ref_dir, fasta)
 
     command <<<
         set -euo pipefail
@@ -63,7 +73,7 @@ task LeftAlignAndTrimVariants {
         # Splitting/trimming multiallelics can emit a later allele before an
         # earlier indel. Build the index only after sorting all normalized rows.
         gatk LeftAlignAndTrimVariants \
-            -R "~{ref_dir}/~{fasta}" \
+            -R "~{ref_fasta}" \
             -V "~{vcf}" \
             -O normalized.unsorted.vcf.gz \
             --split-multi-allelics \
@@ -93,8 +103,10 @@ task LeftAlignAndTrimVariants {
         File left_vcf_tbi = "~{prefix}.left.vcf.gz.tbi"
     }
 
-    runtime {
-        docker: "schemabio/gatk:4.6.2.0"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }
 
@@ -103,6 +115,7 @@ task MarkDuplicates {
         String prefix
         File bam
         File bai
+        TaskRuntime runtime_cfg
     }
 
     command <<<
@@ -125,8 +138,10 @@ task MarkDuplicates {
         File metrics = "~{prefix}.markdup.metrics.txt"
     }
 
-    runtime {
-        docker: "schemabio/gatk:4.6.2.0"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }
 
@@ -138,11 +153,11 @@ task CollectQCMetrics {
         File bai
         File bed
         String fasta
-        Int threads
         Directory ref_dir
+        TaskRuntime runtime_cfg
     }
 
-    Int memory_gb = threads * 2
+    String ref_fasta = join_paths(ref_dir, fasta)
 
     command <<<
         # gatk CollectInsertSizeMetrics \
@@ -156,13 +171,13 @@ task CollectQCMetrics {
 
         gatk CollectAlignmentSummaryMetrics \
             -I ~{bam} \
-            -R ~{ref_dir}/~{fasta} \
+            -R ~{ref_fasta} \
             -O ~{prefix}.metrics.txt
 
         gatk BedToIntervalList \
             -I ~{bed} \
             -O ~{prefix}.interval_list \
-            -SD ~{ref_dir}/~{fasta}
+            -SD ~{ref_fasta}
 
         gatk CollectHsMetrics \
             -BI ~{prefix}.interval_list \
@@ -176,10 +191,10 @@ task CollectQCMetrics {
         File hs_metric = "~{prefix}.hs.txt"
     }
 
-    runtime {
-        cpu: threads
-        memory: "~{memory_gb}G"
-        docker: "schemabio/gatk:4.6.2.0"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }
 

@@ -1,5 +1,7 @@
 version 1.2
 
+import "types.wdl"
+
 task ExpansionHunter {
     input {
         String prefix
@@ -8,12 +10,17 @@ task ExpansionHunter {
         String fasta
         File sry_file
         Int sex_cutoff
-        Int threads
         String assembly
         Directory ref_dir
+        TaskRuntime runtime_cfg
     }
 
-    Int memory_gb = threads * 2
+    String ref_fasta = join_paths(ref_dir, fasta)
+    Map[String, String] assembly_map = {
+        "GRCh38": "grch38",
+        "GRCh37": "grch37"
+    }
+    String? resolved_assembly = if contains_key(assembly_map, assembly) then assembly_map[assembly] else None
 
     command <<<
         sex="female"
@@ -24,21 +31,18 @@ task ExpansionHunter {
             sex="female"
         fi
 
-        if [ "~{assembly}" == "GRCh38" ]; then
-            fix_assembly="grch38"
-        elif [ "~{assembly}" == "GRCh37" ]; then
-            fix_assembly="grch37"
-        else
+        fix_assembly="~{select_first([resolved_assembly, ""])}"
+        if [ -z "$fix_assembly" ]; then
             echo "Unsupported assembly: ~{assembly}" >&2
             exit 1
         fi
 
         ExpansionHunter \
             --reads ~{bam} \
-            --reference ~{ref_dir}/~{fasta} \
+            --reference ~{ref_fasta} \
             --variant-catalog /app/ExpansionHunter-v5.0.0-linux_x86_64/variant_catalog/${fix_assembly}/variant_catalog.json \
             --output-prefix ~{prefix} \
-            -n ~{threads} \
+            -n ~{runtime_cfg.cpu} \
             --sex ${sex}
     >>>
 
@@ -47,9 +51,9 @@ task ExpansionHunter {
         File str_json = "~{prefix}.json"
     }
 
-    runtime {
-        cpu: threads
-        memory: "~{memory_gb}G"
-        docker: "schemabio/expansionhunter:5.0.0"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }

@@ -101,7 +101,7 @@ class ReferenceBinsTest(unittest.TestCase):
             with self.subTest(use_bed=use_bed):
                 body = command("PrepareCNVReference", "tasks/germline.wdl", {
                     "defined(bed)": "true" if use_bed else "false",
-                    'default="" bed': self.bed.as_posix() if use_bed else "",
+                    'if defined(bed) then bed else ""': self.bed.as_posix() if use_bed else "",
                     "reference": self.old.as_posix(),
                 })
                 executable = '"' + sys.executable.replace("\\", "/") + '"'

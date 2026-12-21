@@ -1,14 +1,14 @@
 version 1.2
 
+import "types.wdl"
+
 task FastDup {
     input {
         String prefix
         File bam
         File bai
-        Int threads
+        TaskRuntime runtime_cfg
     }
-
-    Int memory_gb = threads * 2
 
     command <<<
         set -euo pipefail
@@ -18,7 +18,7 @@ task FastDup {
             --output "~{prefix}.markdup.bam" \
             --metrics "~{prefix}.fastdup.metrics.txt" \
             --compression-level 1 \
-            --num-threads ~{threads} \
+            --num-threads ~{runtime_cfg.cpu} \
             --create-index
     >>>
 
@@ -28,9 +28,9 @@ task FastDup {
         File fastdup_stats = "~{prefix}.fastdup.metrics.txt"
     }
 
-    runtime {
-        cpu: threads
-        memory: "~{memory_gb}G"
-        docker: "schemabio/mapping:v1.2.0"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }

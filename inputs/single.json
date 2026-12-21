@@ -13,5 +13,6 @@
     "SingleWES.cnv_dup_threshold": 2.5,
     "SingleWES.cnv_del_threshold": 1.5,
     "SingleWES.cache_dir": "/mnt/data/database/vep",
-    "SingleWES.schema_bundle": "/mnt/data/database/schema_bundle"
+    "SingleWES.schema_bundle": "/mnt/data/database/schema_bundle",
+    "SingleWES.runtime_config": "/path/to/schema-germline/conf/runtime.32C.json"
 }

@@ -1,10 +1,13 @@
 version 1.2
 
+import "types.wdl"
+
 task TIEA_WES {
     input {
         String prefix
         File bam
         File bai
+        TaskRuntime runtime_cfg
     }
 
     command <<<
@@ -16,7 +19,9 @@ task TIEA_WES {
         File out_vcf = "~{prefix}.mei.vcf"
     }
 
-    runtime {
-        docker: "schemabio/tiea_wes:2.0.1"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }

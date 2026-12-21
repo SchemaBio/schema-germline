@@ -1,21 +1,24 @@
 version 1.2
 
+import "types.wdl"
+
 task AutoMap {
     input {
         String prefix
         File vcf
         String assembly
-        Int threads
+        TaskRuntime runtime_cfg
     }
 
-    Int memory_gb = threads * 2
+    Map[String, String] assembly_map = {
+        "GRCh38": "hg38",
+        "GRCh37": "hg19"
+    }
+    String? resolved_assembly = if contains_key(assembly_map, assembly) then assembly_map[assembly] else None
 
     command <<<
-        if [ "~{assembly}" == "GRCh38" ]; then
-            fix_assembly="hg38"
-        elif [ "~{assembly}" == "GRCh37" ]; then
-            fix_assembly="hg19"
-        else
+        fix_assembly="~{select_first([resolved_assembly, ""])}"
+        if [ -z "$fix_assembly" ]; then
             echo "Unsupported assembly: ~{assembly}" >&2
             exit 1
         fi
@@ -37,9 +40,9 @@ task AutoMap {
         File combined_tsv = "~{prefix}.ROH.txt"
     }
 
-    runtime {
-        docker: "schemabio/automap:1.3"
-        cpu: threads
-        memory: "~{memory_gb}G"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }

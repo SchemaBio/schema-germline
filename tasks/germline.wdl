@@ -1,8 +1,11 @@
 version 1.2
 
+import "types.wdl"
+
 task FixBed {
     input {
         File bed
+        TaskRuntime runtime_cfg
     }
 
     command <<<
@@ -12,11 +15,18 @@ task FixBed {
     output {
         File fixed_bed = "fixed.bed"
     }
+
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
+    }
 }
 
 task CreateMitoBed {
     input {
         String prefix
+        TaskRuntime runtime_cfg
     }
 
     command <<<
@@ -26,6 +36,12 @@ task CreateMitoBed {
     output {
         File mito_bed = "~{prefix}.mito.bed"
     }
+
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
+    }
 }
 
 task TargetBed {
@@ -33,14 +49,18 @@ task TargetBed {
         String prefix
         File bed
         String assembly
+        TaskRuntime runtime_cfg
     }
 
+    Map[String, String] target_bed_map = {
+        "GRCh38": "/opt/schema-germline/assets/Gencode.GRCh38.cnvkit.target.bed",
+        "GRCh37": "/opt/schema-germline/assets/Gencode.GRCh37.cnvkit.target.bed"
+    }
+    String? resolved_target_bed = if contains_key(target_bed_map, assembly) then target_bed_map[assembly] else None
+
     command <<<
-        if [ "~{assembly}" == "GRCh38" ]; then
-            excludeble_bed="/opt/schema-germline/assets/Gencode.GRCh38.cnvkit.target.bed"
-        elif [ "~{assembly}" == "GRCh37" ]; then
-            excludeble_bed="/opt/schema-germline/assets/Gencode.GRCh37.cnvkit.target.bed"
-        else
+        excludeble_bed="~{select_first([resolved_target_bed, ""])}"
+        if [ -z "$excludeble_bed" ]; then
             echo "Unsupported assembly: ~{assembly}" >&2
             exit 1
         fi
@@ -52,6 +72,11 @@ task TargetBed {
         File target_bed = "~{prefix}.target.bed"
     }
 
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
+    }
 }
 
 task FingerPrint {
@@ -62,21 +87,25 @@ task FingerPrint {
         File bai
         String assembly
         Directory ref_dir
-        Int threads
+        TaskRuntime runtime_cfg
     }
 
+    String ref_fasta = join_paths(ref_dir, fasta)
+    Map[String, String] assembly_map = {
+        "GRCh38": "grch38",
+        "GRCh37": "grch37"
+    }
+    String? resolved_assembly = if contains_key(assembly_map, assembly) then assembly_map[assembly] else None
+
     command <<<
-        if [ "~{assembly}" == "GRCh38" ]; then
-            fix_assembly="grch38"
-        elif [ "~{assembly}" == "GRCh37" ]; then
-            fix_assembly="grch37"
-        else
+        fix_assembly="~{select_first([resolved_assembly, ""])}"
+        if [ -z "$fix_assembly" ]; then
             echo "Unsupported assembly: ~{assembly}" >&2
             exit 1
         fi
 
-        python3 /opt/schema-germline/scripts/sample_fingerprint.py -b ~{bam} -f ~{ref_dir}/~{fasta} \
-            -s /opt/schema-germline/assets/pengelly_snp.txt -a ${fix_assembly} -t ~{threads} \
+        python3 /opt/schema-germline/scripts/sample_fingerprint.py -b ~{bam} -f ~{ref_fasta} \
+            -s /opt/schema-germline/assets/pengelly_snp.txt -a ${fix_assembly} -t ~{runtime_cfg.cpu} \
             --format json -o ~{prefix}.fingerprint.json
     >>>
 
@@ -84,8 +113,10 @@ task FingerPrint {
         File fingerprint_json = "~{prefix}.fingerprint.json"
     }
 
-    runtime {
-        cpu: threads
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }
 
@@ -102,6 +133,7 @@ task QCReport {
         File sry_result
         File stat_file
         Int sry_cutoff
+        TaskRuntime runtime_cfg
     }
 
     command <<<
@@ -122,6 +154,12 @@ task QCReport {
     output {
         File qc_result = "~{prefix}.qc.json"
     }
+
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
+    }
 }
 
 # 转座子结果整理
@@ -129,6 +167,7 @@ task MEIReport {
     input {
         String prefix
         File mei_vcf
+        TaskRuntime runtime_cfg
     }
 
     command <<<
@@ -141,6 +180,12 @@ task MEIReport {
     output {
         File mei_result = "~{prefix}.mei.txt"
     }
+
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
+    }
 }
 
 # 动态突变结果整理
@@ -148,6 +193,7 @@ task STRReport {
     input {
         String prefix
         File str_vcf
+        TaskRuntime runtime_cfg
     }
 
     command <<<
@@ -159,6 +205,12 @@ task STRReport {
     output {
         File str_result = "~{prefix}.str.txt"
     }
+
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
+    }
 }
 
 # ROH突变结果整理
@@ -168,14 +220,18 @@ task ROHReport {
         String prefix
         File automap_report
         String assembly
+        TaskRuntime runtime_cfg
     }
 
+    Map[String, String] target_bed_map = {
+        "GRCh38": "/opt/schema-germline/assets/Gencode.GRCh38.cnvkit.target.bed",
+        "GRCh37": "/opt/schema-germline/assets/Gencode.GRCh37.cnvkit.target.bed"
+    }
+    String? resolved_bed = if contains_key(target_bed_map, assembly) then target_bed_map[assembly] else None
+
     command <<<
-        if [ "~{assembly}" == "GRCh38" ]; then
-            bed=/opt/schema-germline/assets/Gencode.GRCh38.cnvkit.target.bed
-        elif [ "~{assembly}" == "GRCh37" ]; then
-            bed=/opt/schema-germline/assets/Gencode.GRCh37.cnvkit.target.bed
-        else
+        bed="~{select_first([resolved_bed, ""])}"
+        if [ -z "$bed" ]; then
             echo "Unsupported assembly: ~{assembly}" >&2
             exit 1
         fi
@@ -190,6 +246,12 @@ task ROHReport {
     output {
         File roh_result = "~{prefix}.roh.anno.txt"
     }
+
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
+    }
 }
 
 task SNPInDelReport {
@@ -203,14 +265,15 @@ task SNPInDelReport {
         Boolean external_vcf = false
         Boolean preserve_calls = false
         Int? expected_variant_count
+        TaskRuntime runtime_cfg
     }
 
     command <<<
         set -euo pipefail
         # Existing single/trio calls continue deriving sex from SRY reads.
-        sex="~{default='' sex}"
+        sex="~{select_first([sex, ""])}"
         if [ -z "$sex" ]; then
-            sry_file="~{default='' sry_file}"
+            sry_file="~{if defined(sry_file) then sry_file else ""}"
             if [ -z "$sry_file" ]; then
                 echo "SNPInDelReport requires sex or sry_file" >&2
                 exit 1
@@ -221,7 +284,7 @@ task SNPInDelReport {
                 sex="male"
             fi
         fi
-        sample_names="~{default='' sample_names}"
+        sample_names="~{select_first([sample_names, ""])}"
         if [ -z "$sample_names" ]; then sample_names="~{prefix}"; fi
         extra_args=()
         if ~{if preserve_calls then "true" else "false"}; then
@@ -238,7 +301,7 @@ task SNPInDelReport {
             --sex "$sex" \
             --names "$sample_names" \
             "${extra_args[@]}"
-        expected_count="~{default='' expected_variant_count}"
+        expected_count="~{if defined(expected_variant_count) then "~{expected_variant_count}" else ""}"
         if [ -n "$expected_count" ]; then
             actual_count=$(awk 'END {print NR-1}' "~{prefix}.snv_indel.txt")
             if [ "$actual_count" -ne "$expected_count" ]; then
@@ -252,12 +315,18 @@ task SNPInDelReport {
         File snp_indel_result = "~{prefix}.snv_indel.txt"
     }
 
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
+    }
 }
 
 task MTReport {
     input {
         String prefix
         File mt_vep_vcf
+        TaskRuntime runtime_cfg
     }
 
     command <<<
@@ -271,7 +340,12 @@ task MTReport {
         File mt_result = "~{prefix}.mt_report.txt"
     }
 
-} 
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
+    }
+}
 
 task CNVGene {
     input {
@@ -279,6 +353,7 @@ task CNVGene {
         File cnv_cnr
         Float cnv_del_threshold = 1.5
         Float cnv_dup_threshold = 2.5
+        TaskRuntime runtime_cfg
     }
 
     command <<<
@@ -294,6 +369,11 @@ task CNVGene {
         File cnv_result = "~{prefix}.cnv.gene.txt"
     }
 
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
+    }
 }
 
 task CNVRegion {
@@ -303,6 +383,7 @@ task CNVRegion {
         Int bin_size
         Float cnv_del_threshold = 1.5
         Float cnv_dup_threshold = 2.5
+        TaskRuntime runtime_cfg
     }
 
     command <<<
@@ -320,7 +401,12 @@ task CNVRegion {
         File cnv_result = "~{prefix}.cnv.region.txt"
     }
 
-} 
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
+    }
+}
 
 task UPD {
     input {
@@ -328,6 +414,7 @@ task UPD {
         File proband_roh_report
         File father_roh_report
         File mother_roh_report
+        TaskRuntime runtime_cfg
     }
 
     command <<<
@@ -342,12 +429,18 @@ task UPD {
         File upd_result = "~{prefix}.upd_report.txt"
     }
 
-} 
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
+    }
+}
 
 # 拆分任务
 task SplitVcf {
     input {
         File vcf
+        TaskRuntime runtime_cfg
     }
     
     command <<<
@@ -367,6 +460,12 @@ task SplitVcf {
         Array[File] split_vcfs = glob("*.split.vcf.gz")
         Array[File] split_vcf_tbis = glob("*.split.vcf.gz.tbi")
     }
+
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
+    }
 }
 
 # 合并任务
@@ -374,17 +473,15 @@ task UniversalMergeVcfs {
     input {
         String prefix
         Array[File] vcfs
-        Int threads
+        TaskRuntime runtime_cfg
     }
-
-    Int memory_gb = threads * 4
 
     command <<<
         set -ex
 
         # 1. 汇聚文件并建立软链接
         # 将分散在不同目录的 VCF 和 TBI 链接到当前目录，确保 bcftools 能找到配对索引
-        VCF_ARRAY=(~{sep=' ' vcfs})
+        VCF_ARRAY=(~{sep(" ", vcfs)})
 
         for f in "${VCF_ARRAY[@]}"; do
             fname=$(basename "$f")
@@ -425,9 +522,10 @@ task UniversalMergeVcfs {
         File merged_vcf_tbi = "~{prefix}.merged.vcf.gz.tbi"
     }
 
-    runtime {
-        cpu: threads
-        memory: "~{memory_gb}G"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }
 
@@ -436,6 +534,7 @@ task ValidateBaselineInputs {
     input {
         Int read_1_count
         Int read_2_count
+        TaskRuntime runtime_cfg
     }
     command <<<
         set -euo pipefail
@@ -452,9 +551,10 @@ task ValidateBaselineInputs {
     output {
         Int sample_count = read_int("sample_count.txt")
     }
-    runtime {
-        cpu: 1
-        memory: "1G"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }
 
@@ -464,6 +564,7 @@ task ValidateBaselineFixInputs {
         Int read_1_count
         Int read_2_count
         Int existing_sample_count
+        TaskRuntime runtime_cfg
     }
 
     command <<<
@@ -489,9 +590,10 @@ task ValidateBaselineFixInputs {
         Int added_sample_count = read_int("added_sample_count.txt")
     }
 
-    runtime {
-        cpu: 1
-        memory: "1G"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }
 
@@ -504,6 +606,7 @@ task UpdateCNVKitReference {
         File new_reference
         Int old_sample_count
         Int new_sample_count
+        TaskRuntime runtime_cfg
     }
 
     command <<<
@@ -523,9 +626,10 @@ task UpdateCNVKitReference {
         File update_report = "~{prefix}.cnvkit.ref.update.json"
     }
 
-    runtime {
-        cpu: 1
-        memory: "2G"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }
 
@@ -534,12 +638,13 @@ task PrepareCNVReference {
     input {
         File reference
         File? bed
+        TaskRuntime runtime_cfg
     }
 
     command <<<
         set -euo pipefail
         if [ "~{defined(bed)}" = true ]; then
-            bed_args=(--bed "~{default="" bed}")
+            bed_args=(--bed "~{if defined(bed) then bed else ""}")
         else
             bed_args=()
         fi
@@ -556,8 +661,9 @@ task PrepareCNVReference {
         File antitarget_bed = "reference.antitarget.bed"
     }
 
-    runtime {
-        cpu: 1
-        memory: "2G"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }

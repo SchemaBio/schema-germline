@@ -37,9 +37,9 @@ class GLNexusAQ20Test(unittest.TestCase):
         block = re.search(r"task GLNexus\s*\{.*?command <<<(.*?)>>>", source, re.S).group(1)
         names = ["proband", "father", "mother"]
         inputs = {
-            "prefix": "fixture", "threads": "1",
-            'sep=" " gvcf': " ".join(f"/tmp/{name}.g.vcf.gz" for name in names),
-            'sep=" " gvcf_tbi': " ".join(f"/tmp/{name}.g.vcf.gz.tbi" for name in names),
+            "prefix": "fixture", "runtime_cfg.cpu": "1",
+            'sep(" ", gvcf)': " ".join(f"/tmp/{name}.g.vcf.gz" for name in names),
+            'sep(" ", gvcf_tbi)': " ".join(f"/tmp/{name}.g.vcf.gz.tbi" for name in names),
         }
         command = textwrap.dedent(re.sub(r"~\{([^}]+)\}", lambda m: inputs[m[1]], block))
         setup = "set -euo pipefail\ncd /tmp\n"

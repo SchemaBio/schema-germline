@@ -78,7 +78,7 @@ class WDLBoundaryTest(unittest.TestCase):
                 root = Path(temporary)
                 body = command('CNVKitCoverage', 'tasks/cnvkit.wdl', {
                     'prefix': 'sample name', 'bam': 'input bam.bam', 'target_bed': 'target bed',
-                    'antitarget_bed': 'anti bed', 'threads': 8,
+                    'antitarget_bed': 'anti bed', 'runtime_cfg.cpu': 8,
                 })
                 fake = '''cnvkit.py() {
                     echo "$3" >> trace.txt

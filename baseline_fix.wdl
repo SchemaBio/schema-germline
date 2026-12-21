@@ -1,5 +1,6 @@
 version 1.2
 
+import "tasks/types.wdl"
 import "tasks/fastp.wdl" as FASTP
 import "tasks/germline.wdl" as GERMLINE
 import "tasks/cnvkit.wdl" as CNVKIT
@@ -32,33 +33,30 @@ workflow CNVBaselineFix {
         Array[File] read_1
         Array[File] read_2
         Directory ref_dir
+        File runtime_config = "conf/runtime.32C.json"
     }
 
+    Map[String, TaskRuntime] runtime_map = read_json(runtime_config)
     String ref_fasta_name = basename(fasta)
-    Int total_threads = 16
 
     call GERMLINE.ValidateBaselineFixInputs as ValidateInputs {
-        input:
-            read_1_count = length(read_1),
-            read_2_count = length(read_2),
-            existing_sample_count = existing_sample_count
+        read_1_count = length(read_1),
+        read_2_count = length(read_2),
+        existing_sample_count = existing_sample_count,
+        runtime_cfg = if contains_key(runtime_map, "ValidateBaselineFixInputs") then runtime_map["ValidateBaselineFixInputs"] else runtime_map["GermlineLight"]
     }
 
     Int added_sample_count = ValidateInputs.added_sample_count
-    Int base_threads = total_threads / added_sample_count
-    Int fastp_threads = if base_threads < 8 then 8 else if base_threads > 16 then 16 else base_threads
-    Int bwa_threads = if base_threads < 16 then 16 else if base_threads > 32 then 32 else base_threads
-    Int cnvkit_threads = if base_threads < 8 then 8 else if base_threads > 16 then 16 else base_threads
 
     call GERMLINE.FixBed as FixBed {
-        input:
-            bed = bed
+        bed = bed,
+        runtime_cfg = if contains_key(runtime_map, "FixBed") then runtime_map["FixBed"] else runtime_map["Germline"]
     }
 
     call GERMLINE.PrepareCNVReference as ReferenceBins {
-        input:
-            reference = existing_reference,
-            bed = FixBed.fixed_bed
+        reference = existing_reference,
+        bed = FixBed.fixed_bed,
+        runtime_cfg = if contains_key(runtime_map, "PrepareCNVReference") then runtime_map["PrepareCNVReference"] else runtime_map["GermlineLight"]
     }
 
     scatter (i in range(added_sample_count)) {
@@ -67,58 +65,54 @@ workflow CNVBaselineFix {
         String sample_prefix = "~{prefix}_new_sample~{i}"
 
         call FASTP.Fastp as Fastp {
-            input:
-                prefix = sample_prefix,
-                read_1 = read_1[i],
-                read_2 = read_2[i],
-                threads = fastp_threads
+            prefix = sample_prefix,
+            read_1 = read_1[i],
+            read_2 = read_2[i],
+            runtime_cfg = runtime_map["Fastp"]
         }
 
         call BWAMEM.BwaAlign as BwaAlign {
-            input:
-                prefix = sample_prefix,
-                read_1 = Fastp.clean_read_1,
-                read_2 = Fastp.clean_read_2,
-                ref_dir = ref_dir,
-                ref_fasta_name = ref_fasta_name,
-                threads = bwa_threads
+            prefix = sample_prefix,
+            read_1 = Fastp.clean_read_1,
+            read_2 = Fastp.clean_read_2,
+            ref_dir = ref_dir,
+            ref_fasta_name = ref_fasta_name,
+            runtime_cfg = runtime_map["BwaAlign"]
         }
 
         call FASTDUP.FastDup as Markdup {
-            input:
-                prefix = sample_prefix,
-                bam = BwaAlign.out_bam,
-                bai = BwaAlign.out_bai,
-                threads = bwa_threads
+            prefix = sample_prefix,
+            bam = BwaAlign.out_bam,
+            bai = BwaAlign.out_bai,
+            runtime_cfg = runtime_map["FastDup"]
         }
 
         call CNVKIT.CNVKitCoverage as CNVKitCoverage {
-            input:
-                prefix = sample_prefix,
-                target_bed = ReferenceBins.target_bed,
-                antitarget_bed = ReferenceBins.antitarget_bed,
-                bam = Markdup.markdup_bam,
-                bai = Markdup.markdup_bai,
-                threads = cnvkit_threads
+            prefix = sample_prefix,
+            target_bed = ReferenceBins.target_bed,
+            antitarget_bed = ReferenceBins.antitarget_bed,
+            bam = Markdup.markdup_bam,
+            bai = Markdup.markdup_bai,
+            runtime_cfg = runtime_map["CNVKitCoverage"]
         }
     }
 
     call CNVKIT.CNVKitReference as NewBatchReference {
-        input:
-            prefix = "~{prefix}.new_batch",
-            fasta = ref_fasta_name,
-            target_coverages = CNVKitCoverage.target_coverage,
-            antitarget_coverages = CNVKitCoverage.antitarget_coverage,
-            ref_dir = ref_dir
+        prefix = "~{prefix}.new_batch",
+        fasta = ref_fasta_name,
+        target_coverages = CNVKitCoverage.target_coverage,
+        antitarget_coverages = CNVKitCoverage.antitarget_coverage,
+        ref_dir = ref_dir,
+        runtime_cfg = if contains_key(runtime_map, "CNVKitReference") then runtime_map["CNVKitReference"] else runtime_map["CNVKit"]
     }
 
     call GERMLINE.UpdateCNVKitReference as UpdateReference {
-        input:
-            prefix = prefix,
-            old_reference = ReferenceBins.selected_reference,
-            new_reference = NewBatchReference.reference,
-            old_sample_count = existing_sample_count,
-            new_sample_count = added_sample_count
+        prefix = prefix,
+        old_reference = ReferenceBins.selected_reference,
+        new_reference = NewBatchReference.reference,
+        old_sample_count = existing_sample_count,
+        new_sample_count = added_sample_count,
+        runtime_cfg = if contains_key(runtime_map, "UpdateCNVKitReference") then runtime_map["UpdateCNVKitReference"] else runtime_map["GermlineLight"]
     }
 
     Int total_sample_count = existing_sample_count + added_sample_count

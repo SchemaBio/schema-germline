@@ -1,5 +1,7 @@
 version 1.2
 
+import "types.wdl"
+
 task Peddy {
     input {
         String prefix
@@ -7,19 +9,20 @@ task Peddy {
         File vcf_idx
         File ped
         String assembly
-        Int threads
+        TaskRuntime runtime_cfg
     }
 
-    Int memory_gb = threads * 2
+    Map[String, String] sites_map = {
+        "GRCh38": "/app/peddy/GRCH38.sites",
+        "GRCh37": "/app/peddy/GRCH37.sites"
+    }
+    String? resolved_sites = if contains_key(sites_map, assembly) then sites_map[assembly] else None
 
     command <<<
         set -e
-    
-        if [ "~{assembly}" == "GRCh38" ]; then
-            fix_assembly="/app/peddy/GRCH38.sites"
-        elif [ "~{assembly}" == "GRCh37" ]; then
-            fix_assembly="/app/peddy/GRCH37.sites"
-        else
+
+        fix_assembly="~{select_first([resolved_sites, ""])}"
+        if [ -z "$fix_assembly" ]; then
             echo "Unsupported assembly: ~{assembly}" >&2
             exit 1
         fi
@@ -32,7 +35,7 @@ task Peddy {
 
         echo "开始运行 peddy..."
         peddy \
-            -p ~{threads} \
+            -p ~{runtime_cfg.cpu} \
             --sites ${fix_assembly} \
             --prefix ~{prefix} \
             $VCF_BASENAME \
@@ -48,9 +51,9 @@ task Peddy {
         File het_check = "~{prefix}.het_check.csv"
     }
 
-    runtime {
-        docker: "schemabio/peddy:0.4.8"
-        cpu: threads
-        memory: "~{memory_gb}G"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }

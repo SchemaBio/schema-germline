@@ -1,14 +1,14 @@
 version 1.2
 
+import "types.wdl"
+
 task SambambaMarkdup {
     input {
         String prefix
         File bam
         File bai
-        Int threads
+        TaskRuntime runtime_cfg
     }
-
-    Int memory_gb = threads * 2
 
     command <<<
         set -e
@@ -17,7 +17,7 @@ task SambambaMarkdup {
         mkdir -p ./tmp
 
         sambamba markdup \
-            --nthreads ~{threads} \
+            --nthreads ~{runtime_cfg.cpu} \
             --overflow-list-size 1000000 \
             --hash-table-size 1000000 \
             --compression-level 1 \
@@ -92,9 +92,9 @@ task SambambaMarkdup {
         File flagstat_log = "~{prefix}.flagstat" 
     }
 
-    runtime {
-        cpu: threads
-        memory: "~{memory_gb}G"
-        docker: "schemabio/mapping:v1.2.0"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }
