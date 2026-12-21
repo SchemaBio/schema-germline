@@ -24,9 +24,15 @@ class UpdateConfTest(unittest.TestCase):
         self.tmpdir.cleanup()
 
     def test_exact_replace_updates_json_and_cfg_without_touching_comments(self) -> None:
+        current_germline = json.loads(
+            (self.conf_dir / "runtime.32C.json").read_text(encoding="utf-8")
+        )["Germline"]["container"]
+        current_bwa = json.loads(
+            (self.conf_dir / "runtime.32C.json").read_text(encoding="utf-8")
+        )["BwaAlign"]["container"]
         rc = update_conf.main(
             [
-                "schemabio/germline:v0.3.0",
+                current_germline,
                 "schemabio/germline:v0.3.1",
                 "--conf-dir",
                 str(self.conf_dir),
@@ -37,19 +43,20 @@ class UpdateConfTest(unittest.TestCase):
         for cfg_name in ("local.cfg", "lsf.cfg", "slurm.cfg"):
             text = (self.conf_dir / cfg_name).read_text(encoding="utf-8")
             self.assertIn('"docker": "schemabio/germline:v0.3.1"', text)
-            self.assertNotIn("schemabio/germline:v0.3.0", text)
+            self.assertNotIn(current_germline, text)
 
         for json_name in ("runtime.32C.json", "runtime.16C.json", "runtime.local.json"):
             data = json.loads((self.conf_dir / json_name).read_text(encoding="utf-8"))
             self.assertEqual(data["Germline"]["container"], "schemabio/germline:v0.3.1")
             self.assertEqual(data["SNPInDelReport"]["container"], "schemabio/germline:v0.3.1")
-            self.assertEqual(data["BwaAlign"]["container"], "schemabio/mapping:v1.2.0")
+            self.assertEqual(data["BwaAlign"]["container"], current_bwa)
 
     def test_dry_run_does_not_modify_files(self) -> None:
         before = (self.conf_dir / "runtime.32C.json").read_bytes()
+        current_germline = json.loads(before.decode("utf-8"))["Germline"]["container"]
         rc = update_conf.main(
             [
-                "schemabio/germline:v0.3.0",
+                current_germline,
                 "schemabio/germline:v0.3.1",
                 "--conf-dir",
                 str(self.conf_dir),
@@ -122,9 +129,12 @@ class UpdateConfTest(unittest.TestCase):
 
     def test_list_mode_finds_all_images(self) -> None:
         images = update_conf.list_images(self.conf_dir)
-        self.assertIn("schemabio/germline:v0.3.0", images)
+        current_germline = json.loads(
+            (self.conf_dir / "runtime.32C.json").read_text(encoding="utf-8")
+        )["Germline"]["container"]
+        self.assertIn(current_germline, images)
         # 3 cfg files + 9 entries * 3 runtime json files = 30 occurrences
-        self.assertEqual(len(images["schemabio/germline:v0.3.0"]), 30)
+        self.assertEqual(len(images[current_germline]), 30)
 
 
 if __name__ == "__main__":

@@ -63,6 +63,8 @@ docker pull schemabio/glnexus:latest
 docker pull schemabio/peddy:latest
 ```
 
+> 各镜像 `latest` 标签当前对应的已验证实际版本号见 [docs/image_versions.md](docs/image_versions.md)。
+
 ### 3. 准备配置文件
 
 输入参数配置文件示例位于 `inputs/` 目录：
@@ -257,6 +259,8 @@ schema-germline/
 │   ├── runtime.32C.json    # 32 核服务器运行时配置（默认）
 │   ├── runtime.16C.json    # 16 核服务器运行时配置
 │   └── runtime.local.json  # 本地 PC / WSL2 防卡死配置
+├── docs/                   # 维护文档
+│   └── image_versions.md   # 容器镜像实际版本清单
 ├── scripts/                # 流程脚本与运维工具
 │   ├── update_conf.py      # conf/ 镜像与配置一键批量更新脚本
 │   └── ...                 # 报表生成、CNV/VCF/ROH/UPD 处理脚本
