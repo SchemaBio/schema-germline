@@ -1,6 +1,7 @@
 version 1.2
 
 # miniwdl run /home/ubuntu/schema-germline/single.wdl -p /home/ubuntu/schema-germline --cfg /home/ubuntu/schema-germline/conf/local.cfg -i /home/ubuntu/schema-germline/inputs/single.json --dir /mnt/data/output/uuid
+import "tasks/types.wdl"
 import "tasks/fastp.wdl" as FASTP
 import "tasks/bwamem.wdl" as BWAMEM
 import "tasks/gatk.wdl" as GATK
@@ -60,15 +61,18 @@ workflow SingleWES {
         Directory ref_dir
         Directory cache_dir
         Directory schema_bundle
+        File runtime_config = "conf/runtime.local.json"
     }
 
     # 参数调整
+    Map[String, TaskRuntime] runtime_map = read_json(runtime_config)
     String ref_fasta_name = basename(fasta)
     String clinvar_version = '20260415'
 
     # bed 文件调整
     call GERMLINE.FixBed as FixBed {
-        bed = bed
+        bed = bed,
+        runtime_cfg = if contains_key(runtime_map, "FixBed") then runtime_map["FixBed"] else runtime_map["Germline"]
     }
 
     # BAM文件生产线
@@ -76,7 +80,7 @@ workflow SingleWES {
         prefix = prefix,
         read_1 = read_1,
         read_2 = read_2,
-        threads = 16
+        runtime_cfg = runtime_map["Fastp"]
     }
     call BWAMEM.BwaAlign as BwaAlign {
         prefix = prefix,
@@ -84,13 +88,13 @@ workflow SingleWES {
         read_2 = Fastp.clean_read_2,
         ref_dir = ref_dir,
         ref_fasta_name = ref_fasta_name,
-        threads = 16
+        runtime_cfg = runtime_map["BwaAlign"]
     }
     call FASTDUP.FastDup as Markdup {
         prefix = prefix,
         bam = BwaAlign.out_bam,
         bai = BwaAlign.out_bai,
-        threads = 16
+        runtime_cfg = runtime_map["FastDup"]
     }
 
     # 废弃的Markdup任务，使用Fastdup替代SamBamBa进行去重
@@ -115,17 +119,19 @@ workflow SingleWES {
         prefix = prefix,
         bam = Markdup.markdup_bam,
         bai = Markdup.markdup_bai,
-        assembly = assembly
+        assembly = assembly,
+        runtime_cfg = runtime_map["SamtoolsSexCheck"]
     }
     call XAMDST.Xamdst as Xamdst {
         prefix = prefix,
         bam = Markdup.markdup_bam,
         bai = Markdup.markdup_bai,
         bed = FixBed.fixed_bed,
-        threads = 8
+        runtime_cfg = runtime_map["Xamdst"]
     }
     call GERMLINE.CreateMitoBed as CreateMitoBed {
-        prefix = prefix
+        prefix = prefix,
+        runtime_cfg = if contains_key(runtime_map, "CreateMitoBed") then runtime_map["CreateMitoBed"] else runtime_map["Germline"]
     }
     String mt_xamdst_prefix = "~{prefix}.mt"
     call XAMDST.Xamdst as MtXamdst {
@@ -133,7 +139,7 @@ workflow SingleWES {
         bam = Markdup.markdup_bam,
         bai = Markdup.markdup_bai,
         bed = CreateMitoBed.mito_bed,
-        threads = 8
+        runtime_cfg = if contains_key(runtime_map, "MtXamdst") then runtime_map["MtXamdst"] else runtime_map["Xamdst"]
     }
     call GATK.CollectQCMetrics as CollectQCMetrics {
         prefix = prefix,
@@ -141,8 +147,8 @@ workflow SingleWES {
         bai = Markdup.markdup_bai,
         bed = FixBed.fixed_bed,
         fasta = ref_fasta_name,
-        threads = 8,
-        ref_dir = ref_dir
+        ref_dir = ref_dir,
+        runtime_cfg = runtime_map["CollectQCMetrics"]
     }
     call GERMLINE.FingerPrint as FingerPrint {
         prefix = prefix,
@@ -151,7 +157,7 @@ workflow SingleWES {
         bai = Markdup.markdup_bai,
         assembly = assembly,
         ref_dir = ref_dir,
-        threads = 4
+        runtime_cfg = if contains_key(runtime_map, "FingerPrint") then runtime_map["FingerPrint"] else runtime_map["Germline"]
     }
     call GERMLINE.QCReport as QCReport {
         prefix = prefix,
@@ -163,7 +169,8 @@ workflow SingleWES {
         hs_metric = CollectQCMetrics.hs_metric,
         sry_result = SamtoolsSexCheck.SRY_count,
         sry_cutoff = sry_sex_cutoff,
-        stat_file = Markdup.fastdup_stats
+        stat_file = Markdup.fastdup_stats,
+        runtime_cfg = if contains_key(runtime_map, "QCReport") then runtime_map["QCReport"] else runtime_map["Germline"]
     }
 
     # SNP InDel 分析
@@ -173,14 +180,15 @@ workflow SingleWES {
         bai = Markdup.markdup_bai,
         fasta = ref_fasta_name,
         bed = FixBed.fixed_bed,
-        threads = 16,
         flank_size = flank_size,
-        ref_dir = ref_dir
+        ref_dir = ref_dir,
+        runtime_cfg = runtime_map["DeepVariant"]
     }
 
     # 多线程的whatshap加速处理
     call GERMLINE.SplitVcf as SplitVcfHap {
-        vcf = DeepVariant.vcf
+        vcf = DeepVariant.vcf,
+        runtime_cfg = if contains_key(runtime_map, "SplitVcf") then runtime_map["SplitVcf"] else runtime_map["Germline"]
     }
 
     scatter (i in range(length(SplitVcfHap.split_vcfs))) {
@@ -191,8 +199,8 @@ workflow SingleWES {
             vcf = SplitVcfHap.split_vcfs[i],
             vcf_tbi = SplitVcfHap.split_vcf_tbis[i],
             fasta = ref_fasta_name,
-            threads = 2,
-            ref_dir = ref_dir
+            ref_dir = ref_dir,
+            runtime_cfg = runtime_map["Whatshap"]
         }
     }
 
@@ -200,7 +208,7 @@ workflow SingleWES {
     call GERMLINE.UniversalMergeVcfs as UniversalMergeVcfsHap {
         prefix = phase_vcf_prefix,
         vcfs = Whatshap.out_vcf,
-        threads = 8
+        runtime_cfg = runtime_map["UniversalMergeVcfs"]
     }
 
     call GATK.LeftAlignAndTrimVariants as LeftAlignAndTrimVariants {
@@ -208,12 +216,14 @@ workflow SingleWES {
         vcf = UniversalMergeVcfsHap.merged_vcf,
         vcf_tbi = UniversalMergeVcfsHap.merged_vcf_tbi,
         fasta = ref_fasta_name,
-        ref_dir = ref_dir
+        ref_dir = ref_dir,
+        runtime_cfg = if contains_key(runtime_map, "LeftAlignAndTrimVariants") then runtime_map["LeftAlignAndTrimVariants"] else runtime_map["GATK"]
     }
 
     # 多线程的VEP加速处理
     call GERMLINE.SplitVcf as SplitVcf {
-        vcf = LeftAlignAndTrimVariants.left_vcf
+        vcf = LeftAlignAndTrimVariants.left_vcf,
+        runtime_cfg = if contains_key(runtime_map, "SplitVcf") then runtime_map["SplitVcf"] else runtime_map["Germline"]
     }
 
     scatter (i in range(length(SplitVcf.split_vcfs))) {
@@ -222,11 +232,11 @@ workflow SingleWES {
             vcf = SplitVcf.split_vcfs[i],
             cache_dir = cache_dir,
             schema_bundle = schema_bundle,
-            threads = 2,
             assembly = assembly,
             fasta = ref_fasta_name,
             clinvar_version = clinvar_version,
-            ref_dir = ref_dir
+            ref_dir = ref_dir,
+            runtime_cfg = if contains_key(runtime_map, "VEP_Parallel") then runtime_map["VEP_Parallel"] else runtime_map["VEP"]
         }
     }
 
@@ -234,7 +244,7 @@ workflow SingleWES {
     call GERMLINE.UniversalMergeVcfs as UniversalMergeVcfs {
         prefix = merged_vcf_prefix,
         vcfs = VEP_Parallel.out_vcf,
-        threads = 8
+        runtime_cfg = runtime_map["UniversalMergeVcfs"]
     }
 
     # 结果报表
@@ -242,7 +252,8 @@ workflow SingleWES {
         prefix = prefix,
         vep_vcf = UniversalMergeVcfs.merged_vcf,
         sry_file = SamtoolsSexCheck.SRY_count,
-        sex_cutoff = sry_sex_cutoff
+        sex_cutoff = sry_sex_cutoff,
+        runtime_cfg = if contains_key(runtime_map, "SNPInDelReport") then runtime_map["SNPInDelReport"] else runtime_map["Germline"]
     }
 
     # 线粒体分析
@@ -251,7 +262,8 @@ workflow SingleWES {
         bam = Markdup.markdup_bam,
         bai = Markdup.markdup_bai,
         fasta = ref_fasta_name,
-        ref_dir = ref_dir
+        ref_dir = ref_dir,
+        runtime_cfg = if contains_key(runtime_map, "MitochondrialMutect2") then runtime_map["MitochondrialMutect2"] else runtime_map["GATK"]
     }
     String mt_vep_prefix = "~{prefix}.mt"
     call VEP.VEP as MtVEP {
@@ -259,20 +271,22 @@ workflow SingleWES {
         vcf = MitochondrialMutect2.vcf,
         cache_dir = cache_dir,
         schema_bundle = schema_bundle,
-        threads = 8,
         assembly = assembly,
         fasta = ref_fasta_name,
         clinvar_version = clinvar_version,
-        ref_dir = ref_dir
+        ref_dir = ref_dir,
+        runtime_cfg = if contains_key(runtime_map, "MtVEP") then runtime_map["MtVEP"] else runtime_map["VEP"]
     }
     call GERMLINE.MTReport as MTReport {
         prefix = prefix,
-        mt_vep_vcf = MtVEP.out_vcf
+        mt_vep_vcf = MtVEP.out_vcf,
+        runtime_cfg = if contains_key(runtime_map, "MTReport") then runtime_map["MTReport"] else runtime_map["Germline"]
     }
 
     # CNV分析
     call GERMLINE.PrepareCNVReference as ReferenceBins {
-        reference = cnvkit_reference
+        reference = cnvkit_reference,
+        runtime_cfg = if contains_key(runtime_map, "PrepareCNVReference") then runtime_map["PrepareCNVReference"] else runtime_map["GermlineLight"]
     }
     call CNVKIT.CNVKitCoverage as CNVKitCoverage {
         prefix = prefix,
@@ -280,38 +294,43 @@ workflow SingleWES {
         antitarget_bed = ReferenceBins.antitarget_bed,
         bam = Markdup.markdup_bam,
         bai = Markdup.markdup_bai,
-        threads = 8
+        runtime_cfg = runtime_map["CNVKitCoverage"]
     }
     call CNVKIT.CNVKitFix as CNVKitFix {
         prefix = prefix,
         target_coverage = CNVKitCoverage.target_coverage,
         antitarget_coverage = CNVKitCoverage.antitarget_coverage,
-        reference = cnvkit_reference
+        reference = cnvkit_reference,
+        runtime_cfg = if contains_key(runtime_map, "CNVKitFix") then runtime_map["CNVKitFix"] else runtime_map["CNVKit"]
     }
     call GERMLINE.CNVGene as CNVGene {
         prefix = prefix,
         cnv_cnr = CNVKitFix.cnvkit_cnr,
         cnv_del_threshold = cnv_del_threshold,
-        cnv_dup_threshold = cnv_dup_threshold
+        cnv_dup_threshold = cnv_dup_threshold,
+        runtime_cfg = if contains_key(runtime_map, "CNVGene") then runtime_map["CNVGene"] else runtime_map["Germline"]
     }
     call GERMLINE.CNVRegion as CNVRegion {
         prefix = prefix,
         cnv_cnr = CNVKitFix.cnvkit_cnr,
         cnv_del_threshold = cnv_del_threshold,
         cnv_dup_threshold = cnv_dup_threshold,
-        bin_size = cnv_bin_size
+        bin_size = cnv_bin_size,
+        runtime_cfg = if contains_key(runtime_map, "CNVRegion") then runtime_map["CNVRegion"] else runtime_map["Germline"]
     }
     String cnv_gene_prefix = "~{prefix}.gene"
     call CNVANNO.CNVAnno as CNVAnnoGene {
         prefix = cnv_gene_prefix,
         cnv_bed = CNVGene.cnv_result,
-        assembly = assembly
+        assembly = assembly,
+        runtime_cfg = runtime_map["CNVAnno"]
     }
     String cnv_region_prefix = "~{prefix}.region"
     call CNVANNO.CNVAnno as CNVAnnoRegion {
         prefix = cnv_region_prefix,
         cnv_bed = CNVRegion.cnv_result,
-        assembly = assembly
+        assembly = assembly,
+        runtime_cfg = runtime_map["CNVAnno"]
     }
 
     # LOH：杂合性缺失
@@ -325,19 +344,21 @@ workflow SingleWES {
         prefix = prefix,
         vcf = LeftAlignAndTrimVariants.left_vcf,
         assembly = assembly,
-        threads = 4
+        runtime_cfg = runtime_map["AutoMap"]
     }
     call GERMLINE.ROHReport as ROHReport {
         prefix = prefix,
         automap_report = AutoMap.combined_tsv,
-        assembly = assembly
+        assembly = assembly,
+        runtime_cfg = if contains_key(runtime_map, "ROHReport") then runtime_map["ROHReport"] else runtime_map["Germline"]
     }
 
     # 转座子分析
     call TIEAWES.TIEA_WES as TIEA_WES {
         prefix = prefix,
         bam = Markdup.markdup_bam,
-        bai = Markdup.markdup_bai
+        bai = Markdup.markdup_bai,
+        runtime_cfg = runtime_map["TIEA_WES"]
     }
     String mei_vep_prefix = "~{prefix}.mei"
     call VEP.VEP as MeiVEP {
@@ -345,15 +366,16 @@ workflow SingleWES {
         vcf = TIEA_WES.out_vcf,
         cache_dir = cache_dir,
         schema_bundle = schema_bundle,
-        threads = 8,
         assembly = assembly,
         fasta = ref_fasta_name,
         clinvar_version = clinvar_version,
-        ref_dir = ref_dir
+        ref_dir = ref_dir,
+        runtime_cfg = if contains_key(runtime_map, "MeiVEP") then runtime_map["MeiVEP"] else runtime_map["VEP"]
     }
     call GERMLINE.MEIReport as MEIReport {
         prefix = prefix,
-        mei_vcf = MeiVEP.out_vcf
+        mei_vcf = MeiVEP.out_vcf,
+        runtime_cfg = if contains_key(runtime_map, "MEIReport") then runtime_map["MEIReport"] else runtime_map["Germline"]
     }
 
     # STR分析
@@ -366,17 +388,19 @@ workflow SingleWES {
         sry_file = SamtoolsSexCheck.SRY_count,
         ref_dir = ref_dir,
         assembly = assembly,
-        threads = 8,
-        sex_cutoff = sry_sex_cutoff
+        sex_cutoff = sry_sex_cutoff,
+        runtime_cfg = runtime_map["ExpansionHunter"]
     }
     call STRANGER.Stranger as Stranger {
         prefix = prefix,
         vcf = ExpansionHunter.str_vcf,
-        assembly = assembly
+        assembly = assembly,
+        runtime_cfg = runtime_map["Stranger"]
     }
     call GERMLINE.STRReport as STRReport {
         prefix = prefix,
-        str_vcf = Stranger.anno_vcf
+        str_vcf = Stranger.anno_vcf,
+        runtime_cfg = if contains_key(runtime_map, "STRReport") then runtime_map["STRReport"] else runtime_map["Germline"]
     }
 
     output {

@@ -1,19 +1,19 @@
 version 1.2
 
+import "types.wdl"
+
 task VEP {
     input {
         String prefix
         File vcf
         Directory cache_dir
         Directory schema_bundle
-        Int threads
         String assembly
         String fasta
         String clinvar_version = '20260415'
         Directory ref_dir
+        TaskRuntime runtime_cfg
     }
-
-    Int memory_gb = threads * 3
 
     command <<<
         cache_str="Uploaded_variation,Location,REF_ALLELE,Allele,Consequence,IMPACT,DOMAINS,Feature,DISTANCE,EXON,INTRON,SYMBOL,STRAND,HGNC_ID,HGVSc,HGVSp,HGVSg,MAX_AF,Protein_position,Amino_acids,Codons,PUBMED,Existing_variation"
@@ -33,7 +33,7 @@ task VEP {
             --offline --cache \
             --dir_cache ~{cache_dir} --merged \
             --dir_plugins /opt/vep/.vep/Plugins \
-            --force_overwrite --fork ~{threads} \
+            --force_overwrite --fork ~{runtime_cfg.cpu} \
             -i ~{vcf} -o ~{prefix}.vep.vcf \
             --format vcf --vcf \
             --buffer_size 50000 \
@@ -56,9 +56,9 @@ task VEP {
         File out_vcf = "~{prefix}.vep.vcf"
     }
 
-    runtime {
-        cpu: threads
-        memory: "~{memory_gb}G"
-        docker: "schemabio/vep:116.0"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }

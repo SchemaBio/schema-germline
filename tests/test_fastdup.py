@@ -85,7 +85,7 @@ class FastDupCommandTest(unittest.TestCase):
                 'prefix': prefix,
                 'bam': in_bam.as_posix(),
                 'bai': in_bai.as_posix(),
-                'threads': str(threads),
+                'runtime_cfg.cpu': str(threads),
             }
             command = re.sub(r'~\{([^}]+)\}', lambda match: substitutions[match[1]], command)
 

@@ -1,10 +1,13 @@
 version 1.2
 
+import "types.wdl"
+
 task Stranger {
     input {
         String prefix
         File vcf
         String assembly
+        TaskRuntime runtime_cfg
     }
 
     # Convert assembly format in WDL, not shell
@@ -20,7 +23,9 @@ task Stranger {
         File anno_vcf = "~{prefix}.str.anno.vcf"
     }
 
-    runtime {
-        docker: "schemabio/stranger:v0.10.0.1"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }

@@ -1,5 +1,7 @@
 version 1.2
 
+import "types.wdl"
+
 task Whatshap {
     input {
         String prefix
@@ -8,11 +10,9 @@ task Whatshap {
         File vcf
         File vcf_tbi
         String fasta
-        Int threads
         Directory ref_dir
+        TaskRuntime runtime_cfg
     }
-
-    Int memory_gb = threads * 2
 
     command <<<
         whatshap phase \
@@ -29,9 +29,9 @@ task Whatshap {
         File out_vcf_tbi = "~{prefix}.phase.vcf.gz.tbi"
     }
 
-    runtime {
-        cpu: threads
-        memory: "~{memory_gb}G"
-        docker: "schemabio/whatshap:2.8"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }

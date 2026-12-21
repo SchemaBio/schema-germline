@@ -1,14 +1,14 @@
 version 1.2
 
+import "types.wdl"
+
 task GLNexus {
     input {
         String prefix
         Array[File] gvcf
         Array[File] gvcf_tbi
-        Int threads
+        TaskRuntime runtime_cfg
     }
-
-    Int memory_gb = threads * 2
 
     command <<<
         set -euo pipefail
@@ -72,12 +72,12 @@ task GLNexus {
               ignore_non_variants: true
         GLNEXUS_CONFIG
         glnexus_cli --config DeepVariantWES_AQ20.yml \
-            --threads ~{threads} \
+            --threads ~{runtime_cfg.cpu} \
             inputs_dir/*.g.vcf.gz > ~{prefix}.glnexus.bcf
 
         echo "Converting BCF to VCF.gz..."
         bcftools view \
-            --threads ~{threads} \
+            --threads ~{runtime_cfg.cpu} \
             -O z \
             -o ~{prefix}.glnexus.vcf.gz \
             ~{prefix}.glnexus.bcf
@@ -91,10 +91,10 @@ task GLNexus {
         File out_tbi = "~{prefix}.glnexus.vcf.gz.tbi"
     }
 
-    runtime {
-        cpu: threads
-        memory: "~{memory_gb}G"
-        docker: "schemabio/glnexus:v1.4.1"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }
 
@@ -110,8 +110,8 @@ task ProbandFamilyVCF {
         Array[String] sample_names
         String fasta
         Directory ref_dir
-        Int threads = 4
         Int max_seconds = 120
+        TaskRuntime runtime_cfg
     }
 
     command <<<
@@ -179,7 +179,7 @@ task ProbandFamilyVCF {
         # Never use --missing-to-ref. Reference genotypes require actual gVCF
         # coverage; missing evidence stays unknown. Stream BCF through reorder,
         # split and proband filtering instead of writing two full-family VCFs.
-        bcftools merge --gvcf "$reference" -m both --threads ~{threads} -O u \
+        bcftools merge --gvcf "$reference" -m both --threads ~{runtime_cfg.cpu} -O u \
             proband.normalized.vcf.gz parent.0.evidence.vcf.gz parent.1.evidence.vcf.gz \
             | bcftools view -s "~{sep(",", sample_names)}" -O u \
             | bcftools norm -m -any -O u \
@@ -210,9 +210,9 @@ task ProbandFamilyVCF {
         File out_tbi = "~{prefix}.proband-family.vcf.gz.tbi"
     }
 
-    runtime {
-        cpu: threads
-        memory: "8G"
-        docker: "schemabio/glnexus:v1.4.1"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }

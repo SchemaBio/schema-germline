@@ -1,11 +1,14 @@
 version 1.2
 
+import "types.wdl"
+
 task SamtoolsSexCheck {
     input {
         String prefix
         File bam
         File bai
         String assembly
+        TaskRuntime runtime_cfg
     }
 
     command <<<
@@ -23,7 +26,9 @@ task SamtoolsSexCheck {
         File SRY_count = "~{prefix}.SRY.count.txt"
     }
 
-    runtime {
-        docker: "schemabio/mapping:v1.2.0"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }

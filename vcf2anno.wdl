@@ -1,5 +1,6 @@
 version 1.2
 
+import "tasks/types.wdl"
 import "tasks/vcf2anno.wdl" as VCF
 import "tasks/vep.wdl" as VEP
 import "tasks/germline.wdl" as GERMLINE
@@ -19,9 +20,24 @@ workflow VCF2Anno {
         Int sex_min_sites = 100
         Float female_max_ratio = 0.5
         Float male_min_ratio = 0.7
+        File runtime_config = "conf/runtime.local.json"
     }
 
+    Map[String, TaskRuntime] runtime_map = read_json(runtime_config)
     String ref_fasta_name = basename(fasta)
+
+    TaskRuntime init_base_rt = if contains_key(runtime_map, "InitializeVcf") then runtime_map["InitializeVcf"] else runtime_map["Germline"]
+    TaskRuntime init_rt = TaskRuntime {
+        container: init_base_rt.container,
+        cpu: if threads > 4 then 4 else threads,
+        memory: init_base_rt.memory
+    }
+
+    TaskRuntime vep_rt = TaskRuntime {
+        container: runtime_map["VEP"].container,
+        cpu: threads,
+        memory: "~{threads * 3} GiB"
+    }
 
     call VCF.InitializeVcf as InitializeVcf {
         prefix = prefix,
@@ -30,7 +46,7 @@ workflow VCF2Anno {
         fasta = ref_fasta_name,
         ref_dir = ref_dir,
         sample_name = sample_name,
-        threads = if threads > 4 then 4 else threads
+        runtime_cfg = init_rt
     }
 
     # Infer from selected original records, before multiallelic splitting.
@@ -40,7 +56,8 @@ workflow VCF2Anno {
         sample_name = InitializeVcf.selected_sample,
         minimum_sites = sex_min_sites,
         female_max_ratio = female_max_ratio,
-        male_min_ratio = male_min_ratio
+        male_min_ratio = male_min_ratio,
+        runtime_cfg = if contains_key(runtime_map, "InferVcfSex") then runtime_map["InferVcfSex"] else runtime_map["GermlineLight"]
     }
 
     # Fork workers replace the old chromosome split/merge path for this workflow.
@@ -53,8 +70,8 @@ workflow VCF2Anno {
             ref_dir = ref_dir,
             cache_dir = cache_dir,
             schema_bundle = schema_bundle,
-            threads = threads,
-            clinvar_version = clinvar_version
+            clinvar_version = clinvar_version,
+            runtime_cfg = vep_rt
         }
     }
 
@@ -62,7 +79,8 @@ workflow VCF2Anno {
         prefix = prefix,
         normalized_vcf = InitializeVcf.normalized_vcf,
         vep_vcf = select_first([Annotate.out_vcf, InitializeVcf.normalized_vcf]),
-        variant_count = InitializeVcf.variant_count
+        variant_count = InitializeVcf.variant_count,
+        runtime_cfg = if contains_key(runtime_map, "IndexAnnotatedVcf") then runtime_map["IndexAnnotatedVcf"] else runtime_map["GermlineLight"]
     }
 
     call GERMLINE.SNPInDelReport as SNPInDelReport {
@@ -70,7 +88,8 @@ workflow VCF2Anno {
         vep_vcf = IndexAnnotatedVcf.annotated_vcf,
         sex = InferSex.sex,
         external_vcf = true,
-        expected_variant_count = InitializeVcf.variant_count
+        expected_variant_count = InitializeVcf.variant_count,
+        runtime_cfg = if contains_key(runtime_map, "SNPInDelReport") then runtime_map["SNPInDelReport"] else runtime_map["Germline"]
     }
 
     output {

@@ -1,5 +1,7 @@
 version 1.2
 
+import "types.wdl"
+
 struct MetaFasta {
     Array[String] members
     Array[File] read_1
@@ -14,13 +16,11 @@ task DeepTrio {
         Array[File] bam
         Array[File] bai
         String fasta
-        Int threads
         File bed
         Int flank_size = 50
         Directory ref_dir
+        TaskRuntime runtime_cfg
     }
-
-    Int memory_gb = threads * 2
 
     command <<<
         awk 'BEGIN {OFS="\t"} {start=$2; end=$3; new_start=start-~{flank_size}; new_end=end+~{flank_size}; if(new_start<0) new_start=0; print $1,new_start,new_end}' ~{bed} > extended.bed
@@ -37,7 +37,7 @@ task DeepTrio {
             --sample_name_child '~{meta_info.members[0]}' \
             --sample_name_parent1 '~{meta_info.members[1]}' \
             --sample_name_parent2 '~{meta_info.members[2]}' \
-            --num_shards ~{threads}  \
+            --num_shards ~{runtime_cfg.cpu}  \
             --regions extended.bed \
             --intermediate_results_dir ./intermediate \
             --output_gvcf_child ~{meta_info.members[0]}.g.vcf.gz \
@@ -60,9 +60,9 @@ task DeepTrio {
         File parent2_gvcf_index = "~{meta_info.members[2]}.g.vcf.gz.tbi"
     }
 
-    runtime {
-        cpu: threads
-        memory: "~{memory_gb}G"
-        docker: "google/deepvariant:deeptrio-1.10.0"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }

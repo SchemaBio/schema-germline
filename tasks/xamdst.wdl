@@ -1,18 +1,18 @@
 version 1.2
 
+import "types.wdl"
+
 task Xamdst {
     input {
         String prefix
         File bam
         File bai
         File bed
-        Int threads
+        TaskRuntime runtime_cfg
     }
 
-    Int memory_gb = threads * 2
-
     command <<<
-        xamdst -1 -p ~{bed} -o result --threads ~{threads} --cutoffdepth 1000 ~{bam}
+        xamdst -1 -p ~{bed} -o result --threads ~{runtime_cfg.cpu} --cutoffdepth 1000 ~{bam}
         cp result/coverage.report.json ~{prefix}.xamdst.report.json
     >>>
 
@@ -20,9 +20,9 @@ task Xamdst {
         File xamdst_report = "~{prefix}.xamdst.report.json"
     }
 
-    runtime {
-        cpu: threads
-        memory: "~{memory_gb}G"
-        docker: "schemabio/mapping:v1.2.0"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }

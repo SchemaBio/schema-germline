@@ -1,8 +1,11 @@
 version 1.2
 
+import "types.wdl"
+
 task FixBed {
     input {
         File bed
+        TaskRuntime runtime_cfg
     }
 
     command <<<
@@ -12,11 +15,18 @@ task FixBed {
     output {
         File fixed_bed = "fixed.bed"
     }
+
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
+    }
 }
 
 task CreateMitoBed {
     input {
         String prefix
+        TaskRuntime runtime_cfg
     }
 
     command <<<
@@ -26,6 +36,12 @@ task CreateMitoBed {
     output {
         File mito_bed = "~{prefix}.mito.bed"
     }
+
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
+    }
 }
 
 task TargetBed {
@@ -33,6 +49,7 @@ task TargetBed {
         String prefix
         File bed
         String assembly
+        TaskRuntime runtime_cfg
     }
 
     command <<<
@@ -52,6 +69,11 @@ task TargetBed {
         File target_bed = "~{prefix}.target.bed"
     }
 
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
+    }
 }
 
 task FingerPrint {
@@ -62,7 +84,7 @@ task FingerPrint {
         File bai
         String assembly
         Directory ref_dir
-        Int threads
+        TaskRuntime runtime_cfg
     }
 
     command <<<
@@ -76,7 +98,7 @@ task FingerPrint {
         fi
 
         python3 /opt/schema-germline/scripts/sample_fingerprint.py -b ~{bam} -f ~{ref_dir}/~{fasta} \
-            -s /opt/schema-germline/assets/pengelly_snp.txt -a ${fix_assembly} -t ~{threads} \
+            -s /opt/schema-germline/assets/pengelly_snp.txt -a ${fix_assembly} -t ~{runtime_cfg.cpu} \
             --format json -o ~{prefix}.fingerprint.json
     >>>
 
@@ -84,8 +106,10 @@ task FingerPrint {
         File fingerprint_json = "~{prefix}.fingerprint.json"
     }
 
-    runtime {
-        cpu: threads
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }
 
@@ -102,6 +126,7 @@ task QCReport {
         File sry_result
         File stat_file
         Int sry_cutoff
+        TaskRuntime runtime_cfg
     }
 
     command <<<
@@ -122,6 +147,12 @@ task QCReport {
     output {
         File qc_result = "~{prefix}.qc.json"
     }
+
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
+    }
 }
 
 # 转座子结果整理
@@ -129,6 +160,7 @@ task MEIReport {
     input {
         String prefix
         File mei_vcf
+        TaskRuntime runtime_cfg
     }
 
     command <<<
@@ -141,6 +173,12 @@ task MEIReport {
     output {
         File mei_result = "~{prefix}.mei.txt"
     }
+
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
+    }
 }
 
 # 动态突变结果整理
@@ -148,6 +186,7 @@ task STRReport {
     input {
         String prefix
         File str_vcf
+        TaskRuntime runtime_cfg
     }
 
     command <<<
@@ -159,6 +198,12 @@ task STRReport {
     output {
         File str_result = "~{prefix}.str.txt"
     }
+
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
+    }
 }
 
 # ROH突变结果整理
@@ -168,6 +213,7 @@ task ROHReport {
         String prefix
         File automap_report
         String assembly
+        TaskRuntime runtime_cfg
     }
 
     command <<<
@@ -190,6 +236,12 @@ task ROHReport {
     output {
         File roh_result = "~{prefix}.roh.anno.txt"
     }
+
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
+    }
 }
 
 task SNPInDelReport {
@@ -203,6 +255,7 @@ task SNPInDelReport {
         Boolean external_vcf = false
         Boolean preserve_calls = false
         Int? expected_variant_count
+        TaskRuntime runtime_cfg
     }
 
     command <<<
@@ -252,12 +305,18 @@ task SNPInDelReport {
         File snp_indel_result = "~{prefix}.snv_indel.txt"
     }
 
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
+    }
 }
 
 task MTReport {
     input {
         String prefix
         File mt_vep_vcf
+        TaskRuntime runtime_cfg
     }
 
     command <<<
@@ -271,7 +330,12 @@ task MTReport {
         File mt_result = "~{prefix}.mt_report.txt"
     }
 
-} 
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
+    }
+}
 
 task CNVGene {
     input {
@@ -279,6 +343,7 @@ task CNVGene {
         File cnv_cnr
         Float cnv_del_threshold = 1.5
         Float cnv_dup_threshold = 2.5
+        TaskRuntime runtime_cfg
     }
 
     command <<<
@@ -294,6 +359,11 @@ task CNVGene {
         File cnv_result = "~{prefix}.cnv.gene.txt"
     }
 
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
+    }
 }
 
 task CNVRegion {
@@ -303,6 +373,7 @@ task CNVRegion {
         Int bin_size
         Float cnv_del_threshold = 1.5
         Float cnv_dup_threshold = 2.5
+        TaskRuntime runtime_cfg
     }
 
     command <<<
@@ -320,7 +391,12 @@ task CNVRegion {
         File cnv_result = "~{prefix}.cnv.region.txt"
     }
 
-} 
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
+    }
+}
 
 task UPD {
     input {
@@ -328,6 +404,7 @@ task UPD {
         File proband_roh_report
         File father_roh_report
         File mother_roh_report
+        TaskRuntime runtime_cfg
     }
 
     command <<<
@@ -342,12 +419,18 @@ task UPD {
         File upd_result = "~{prefix}.upd_report.txt"
     }
 
-} 
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
+    }
+}
 
 # 拆分任务
 task SplitVcf {
     input {
         File vcf
+        TaskRuntime runtime_cfg
     }
     
     command <<<
@@ -367,6 +450,12 @@ task SplitVcf {
         Array[File] split_vcfs = glob("*.split.vcf.gz")
         Array[File] split_vcf_tbis = glob("*.split.vcf.gz.tbi")
     }
+
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
+    }
 }
 
 # 合并任务
@@ -374,10 +463,8 @@ task UniversalMergeVcfs {
     input {
         String prefix
         Array[File] vcfs
-        Int threads
+        TaskRuntime runtime_cfg
     }
-
-    Int memory_gb = threads * 4
 
     command <<<
         set -ex
@@ -425,9 +512,10 @@ task UniversalMergeVcfs {
         File merged_vcf_tbi = "~{prefix}.merged.vcf.gz.tbi"
     }
 
-    runtime {
-        cpu: threads
-        memory: "~{memory_gb}G"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }
 
@@ -436,6 +524,7 @@ task ValidateBaselineInputs {
     input {
         Int read_1_count
         Int read_2_count
+        TaskRuntime runtime_cfg
     }
     command <<<
         set -euo pipefail
@@ -452,9 +541,10 @@ task ValidateBaselineInputs {
     output {
         Int sample_count = read_int("sample_count.txt")
     }
-    runtime {
-        cpu: 1
-        memory: "1G"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }
 
@@ -464,6 +554,7 @@ task ValidateBaselineFixInputs {
         Int read_1_count
         Int read_2_count
         Int existing_sample_count
+        TaskRuntime runtime_cfg
     }
 
     command <<<
@@ -489,9 +580,10 @@ task ValidateBaselineFixInputs {
         Int added_sample_count = read_int("added_sample_count.txt")
     }
 
-    runtime {
-        cpu: 1
-        memory: "1G"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }
 
@@ -504,6 +596,7 @@ task UpdateCNVKitReference {
         File new_reference
         Int old_sample_count
         Int new_sample_count
+        TaskRuntime runtime_cfg
     }
 
     command <<<
@@ -523,9 +616,10 @@ task UpdateCNVKitReference {
         File update_report = "~{prefix}.cnvkit.ref.update.json"
     }
 
-    runtime {
-        cpu: 1
-        memory: "2G"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }
 
@@ -534,6 +628,7 @@ task PrepareCNVReference {
     input {
         File reference
         File? bed
+        TaskRuntime runtime_cfg
     }
 
     command <<<
@@ -556,8 +651,9 @@ task PrepareCNVReference {
         File antitarget_bed = "reference.antitarget.bed"
     }
 
-    runtime {
-        cpu: 1
-        memory: "2G"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }

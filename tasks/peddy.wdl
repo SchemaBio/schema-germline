@@ -1,5 +1,7 @@
 version 1.2
 
+import "types.wdl"
+
 task Peddy {
     input {
         String prefix
@@ -7,10 +9,8 @@ task Peddy {
         File vcf_idx
         File ped
         String assembly
-        Int threads
+        TaskRuntime runtime_cfg
     }
-
-    Int memory_gb = threads * 2
 
     command <<<
         set -e
@@ -32,7 +32,7 @@ task Peddy {
 
         echo "开始运行 peddy..."
         peddy \
-            -p ~{threads} \
+            -p ~{runtime_cfg.cpu} \
             --sites ${fix_assembly} \
             --prefix ~{prefix} \
             $VCF_BASENAME \
@@ -48,9 +48,9 @@ task Peddy {
         File het_check = "~{prefix}.het_check.csv"
     }
 
-    runtime {
-        docker: "schemabio/peddy:0.4.8"
-        cpu: threads
-        memory: "~{memory_gb}G"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }

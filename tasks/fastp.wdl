@@ -1,15 +1,14 @@
 version 1.2
 
+import "types.wdl"
+
 task Fastp {
     input {
         String prefix
         File read_1
         File read_2
-        Int threads
+        TaskRuntime runtime_cfg
     }
-
-    Int actual_threads = if threads > 16 then 16 else threads
-    Int memory_gb = actual_threads * 2
 
     command <<<
         fastp \
@@ -17,7 +16,7 @@ task Fastp {
             -I ~{read_2} \
             -o ~{prefix}_R1.clean.fq.gz \
             -O ~{prefix}_R2.clean.fq.gz \
-            -w ~{actual_threads} \
+            -w ~{runtime_cfg.cpu} \
             -j ~{prefix}.fastp_stats.json \
             -h ~{prefix}.fastp_stats.html \
             --detect_adapter_for_pe
@@ -30,9 +29,9 @@ task Fastp {
         File html_report = "~{prefix}.fastp_stats.html"
     }
 
-    runtime {
-        cpu: actual_threads
-        memory: "~{memory_gb}G"
-        docker: "schemabio/mapping:v1.2.0"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }

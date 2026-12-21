@@ -1,11 +1,14 @@
 version 1.2
 
+import "types.wdl"
+
 task CNVKitFix {
     input {
         String prefix
         File target_coverage
         File antitarget_coverage
         File reference
+        TaskRuntime runtime_cfg
     }
 
     command <<<
@@ -17,8 +20,10 @@ task CNVKitFix {
         File cnvkit_cnr = "~{prefix}.cnvkit.cnr"
     }
 
-    runtime {
-        docker: "schemabio/cnvkit:0.9.13.2"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }
 
@@ -29,6 +34,7 @@ task CNVKitAntitarget {
         String assembly
         File target_bed
         Directory ref_dir
+        TaskRuntime runtime_cfg
     }
 
     command <<<
@@ -50,8 +56,10 @@ task CNVKitAntitarget {
         File antitarget_bed = "~{prefix}.antitarget.bed"
     }
 
-    runtime {
-        docker: "schemabio/cnvkit:0.9.13.2"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }
 
@@ -62,13 +70,13 @@ task CNVKitCoverage {
         File antitarget_bed
         File bam
         File bai
-        Int threads
+        TaskRuntime runtime_cfg
     }
 
     command <<<
         set -euo pipefail
-        cnvkit.py coverage "~{bam}" "~{target_bed}" -o "~{prefix}.targetcoverage.cnn" -p ~{threads}
-        cnvkit.py coverage "~{bam}" "~{antitarget_bed}" -o "~{prefix}.antitargetcoverage.cnn" -p ~{threads}
+        cnvkit.py coverage "~{bam}" "~{target_bed}" -o "~{prefix}.targetcoverage.cnn" -p ~{runtime_cfg.cpu}
+        cnvkit.py coverage "~{bam}" "~{antitarget_bed}" -o "~{prefix}.antitargetcoverage.cnn" -p ~{runtime_cfg.cpu}
     >>>
 
     output {
@@ -76,9 +84,10 @@ task CNVKitCoverage {
         File antitarget_coverage = "~{prefix}.antitargetcoverage.cnn"
     }
 
-    runtime {
-        cpu: threads
-        docker: "schemabio/cnvkit:0.9.13.2"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }
 
@@ -90,6 +99,7 @@ task CNVKitReference {
         Array[File] target_coverages
         Array[File] antitarget_coverages
         Directory ref_dir
+        TaskRuntime runtime_cfg
     }
 
     command <<<
@@ -103,8 +113,10 @@ task CNVKitReference {
         File reference = "~{prefix}.cnvkit.ref.cnn"
     }
 
-    runtime {
-        docker: "schemabio/cnvkit:0.9.13.2"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }
 

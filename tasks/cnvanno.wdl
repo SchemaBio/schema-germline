@@ -1,10 +1,13 @@
 version 1.2
 
+import "types.wdl"
+
 task CNVAnno {
     input {
         String prefix
         File cnv_bed
         String assembly
+        TaskRuntime runtime_cfg
     }
 
     command <<<
@@ -80,7 +83,9 @@ task CNVAnno {
         File cnv_anno_result = "~{prefix}.cnvanno.txt"
     }
 
-    runtime {
-        docker: "schemabio/cnvanno:v0.0.2"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }

@@ -1,5 +1,7 @@
 version 1.2
 
+import "types.wdl"
+
 task InitializeVcf {
     input {
         String prefix
@@ -8,7 +10,7 @@ task InitializeVcf {
         String fasta
         Directory ref_dir
         String? sample_name
-        Int threads = 4
+        TaskRuntime runtime_cfg
     }
 
     command <<<
@@ -19,7 +21,7 @@ task InitializeVcf {
             --assembly "~{assembly}" \
             --reference "~{ref_dir}/~{fasta}" \
             --sample-name "~{select_first([sample_name, ""])}" \
-            --threads ~{threads}
+            --threads ~{runtime_cfg.cpu}
     >>>
 
     output {
@@ -31,9 +33,10 @@ task InitializeVcf {
         String selected_sample = read_string("sample_name.txt")
     }
 
-    runtime {
-        cpu: threads
-        memory: "8G"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }
 
@@ -45,6 +48,7 @@ task InferVcfSex {
         Int minimum_sites = 100
         Float female_max_ratio = 0.5
         Float male_min_ratio = 0.7
+        TaskRuntime runtime_cfg
     }
 
     command <<<
@@ -64,9 +68,10 @@ task InferVcfSex {
         File sex_explanation = "~{prefix}.sex_inference.txt"
     }
 
-    runtime {
-        cpu: 1
-        memory: "2G"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }
 
@@ -76,6 +81,7 @@ task IndexAnnotatedVcf {
         File normalized_vcf
         File vep_vcf
         Int variant_count
+        TaskRuntime runtime_cfg
     }
 
     command <<<
@@ -97,8 +103,9 @@ task IndexAnnotatedVcf {
         File annotated_vcf_tbi = "~{prefix}.vep.vcf.gz.tbi"
     }
 
-    runtime {
-        cpu: 2
-        memory: "4G"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }

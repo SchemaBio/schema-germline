@@ -1,14 +1,14 @@
 version 1.2
 
+import "types.wdl"
+
 task AutoMap {
     input {
         String prefix
         File vcf
         String assembly
-        Int threads
+        TaskRuntime runtime_cfg
     }
-
-    Int memory_gb = threads * 2
 
     command <<<
         if [ "~{assembly}" == "GRCh38" ]; then
@@ -37,9 +37,9 @@ task AutoMap {
         File combined_tsv = "~{prefix}.ROH.txt"
     }
 
-    runtime {
-        docker: "schemabio/automap:1.3"
-        cpu: threads
-        memory: "~{memory_gb}G"
+    requirements {
+        container: runtime_cfg.container
+        cpu: runtime_cfg.cpu
+        memory: runtime_cfg.memory
     }
 }

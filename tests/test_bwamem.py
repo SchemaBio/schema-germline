@@ -33,7 +33,7 @@ class BwaAlignCommandTest(unittest.TestCase):
             samtools.chmod(0o755)
             wdl = (Path(__file__).parents[1] / 'tasks/bwamem.wdl').read_text(encoding='utf-8')
             command = wdl.split('command <<<', 1)[1].split('>>>', 1)[0]
-            substitutions = {'actual_threads': str(threads), 'ref_dir': ref.as_posix(), 'ref_fasta_name': 'reference.fa', 'read_1': 'read1.fq', 'read_2': 'read2.fq', 'prefix': 'result'}
+            substitutions = {'runtime_cfg.cpu': str(threads), 'ref_dir': ref.as_posix(), 'ref_fasta_name': 'reference.fa', 'read_1': 'read1.fq', 'read_2': 'read2.fq', 'prefix': 'result'}
             command = re.sub(r'~\{([^}]+)\}', lambda match: substitutions[match[1]], command)
             preamble = f'''grep() {{
     case "$*" in
