@@ -10,7 +10,7 @@
 
 | 镜像仓库 | `conf/` 配置标签 | 当前实际版本（已验证） | 对应任务 / 配置文件 | 备注 |
 |---|---|---|---|---|
-| `schemabio/germline` | `latest` | `v0.3.0` | `Germline`、`GermlineLight`、`CreateMitoBed`、`FingerPrint`、`SplitVcf`、`UniversalMergeVcfs`、`SNPInDelReport`、`InitializeVcf`、`IndexAnnotatedVcf`；`local.cfg` / `lsf.cfg` / `slurm.cfg` | 封装核心报表与预处理脚本 |
+| `schemabio/germline` | `latest` | `v1.0.0` | `Germline`、`GermlineLight`、`CreateMitoBed`、`FingerPrint`、`SplitVcf`、`UniversalMergeVcfs`、`SNPInDelReport`、`InitializeVcf`、`IndexAnnotatedVcf`；`local.cfg` / `lsf.cfg` / `slurm.cfg` | 封装核心报表与预处理脚本 |
 | `schemabio/mapping` | `latest` | `v1.2.0` | `Fastp`、`BwaAlign`、`FastDup`、`Xamdst`、`MtXamdst`、`SamtoolsSexCheck` | 含 `fastp`、`minibwa`、`bwa`、`fastdup`、`xamdst`、`samtools` |
 | `schemabio/gatk` | `latest` | `4.6.2.0` | `GATK`、`MitochondrialMutect2`、`LeftAlignAndTrimVariants`、`CollectQCMetrics` | GATK / Picard 工具链 |
 | `schemabio/cnvkit` | `latest` | `0.9.13.2` | `CNVKit`、`CNVKitCoverage`、`CNVKitReference` | CNV 覆盖度与基线建模 |
@@ -31,7 +31,7 @@
 ### 1. 拉取当前精确版本并重新打标为 `latest`（适合生产/离线固化）
 
 ```bash
-docker pull schemabio/germline:v0.3.0          && docker tag schemabio/germline:v0.3.0          schemabio/germline:latest
+docker pull schemabio/germline:v1.0.0          && docker tag schemabio/germline:v1.0.0          schemabio/germline:latest
 docker pull schemabio/mapping:v1.2.0           && docker tag schemabio/mapping:v1.2.0           schemabio/mapping:latest
 docker pull schemabio/gatk:4.6.2.0             && docker tag schemabio/gatk:4.6.2.0             schemabio/gatk:latest
 docker pull schemabio/cnvkit:0.9.13.2          && docker tag schemabio/cnvkit:0.9.13.2          schemabio/cnvkit:latest
