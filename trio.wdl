@@ -82,11 +82,6 @@ workflow TrioWES {
     call GERMLINE.FixBed as FixBed {
         bed = bed
     }
-    call GERMLINE.TargetBed as TargetBed {
-        prefix = prefix,
-        bed = FixBed.fixed_bed,
-        assembly = assembly
-    }
     call GERMLINE.CreateMitoBed as CreateMitoBed {
         prefix = prefix
     }

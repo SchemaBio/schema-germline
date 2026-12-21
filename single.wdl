@@ -70,11 +70,6 @@ workflow SingleWES {
     call GERMLINE.FixBed as FixBed {
         bed = bed
     }
-    call GERMLINE.TargetBed as TargetBed {
-        prefix = prefix,
-        bed = FixBed.fixed_bed,
-        assembly = assembly
-    }
 
     # BAM文件生产线
     call FASTP.Fastp as Fastp {
