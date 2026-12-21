@@ -29,7 +29,7 @@ workflow CNVBaseline {
         Array[File] read_1
         Array[File] read_2
         Directory ref_dir
-        File runtime_config = "conf/runtime.local.json"
+        File runtime_config = "conf/runtime.32C.json"
     }
 
     Map[String, TaskRuntime] runtime_map = read_json(runtime_config)

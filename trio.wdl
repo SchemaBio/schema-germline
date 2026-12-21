@@ -67,7 +67,7 @@ workflow TrioWES {
         Directory ref_dir
         Directory cache_dir
         Directory schema_bundle
-        File runtime_config = "conf/runtime.local.json"
+        File runtime_config = "conf/runtime.32C.json"
     }
 
     # 参数调整

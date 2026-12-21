@@ -14,7 +14,7 @@ workflow PreBam {
         String fasta
         Directory ref_dir
         Int? threads
-        File runtime_config = "conf/runtime.local.json"
+        File runtime_config = "conf/runtime.32C.json"
     }
 
     Map[String, TaskRuntime] runtime_map = read_json(runtime_config)

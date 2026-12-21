@@ -73,7 +73,7 @@ workflow VCF2Anno {
         Int sex_min_sites = 100
         Float female_max_ratio = 0.5
         Float male_min_ratio = 0.7
-        File runtime_config = "conf/runtime.local.json"
+        File runtime_config = "conf/runtime.32C.json"
     }
 
     Map[String, TaskRuntime] runtime_map = read_json(runtime_config)
