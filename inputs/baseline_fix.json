@@ -11,5 +11,6 @@
     "CNVBaselineFix.read_2": [
         "/mnt/data/test/202511_proband_ILMN_2.fq.gz"
     ],
-    "CNVBaselineFix.ref_dir": "/mnt/data/database"
+    "CNVBaselineFix.ref_dir": "/mnt/data/database",
+    "CNVBaselineFix.runtime_config": "/path/to/schema-germline/conf/runtime.32C.json"
 }
