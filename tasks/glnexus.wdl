@@ -13,8 +13,8 @@ task GLNexus {
     command <<<
         set -euo pipefail
         mkdir -p inputs_dir
-        GVCFS=(~{sep=" " gvcf})
-        TBIS=(~{sep=" " gvcf_tbi})
+        GVCFS=(~{sep(" ", gvcf)})
+        TBIS=(~{sep(" ", gvcf_tbi)})
         for i in "${!GVCFS[@]}"; do
             ln -s "${GVCFS[$i]}" inputs_dir/
             ln -s "${TBIS[$i]}" inputs_dir/
@@ -120,9 +120,9 @@ task ProbandFamilyVCF {
         if [ ~{max_seconds} -le 0 ]; then echo "max_seconds must be positive" >&2; exit 2; fi
         timeout --signal=TERM --kill-after=10s ~{max_seconds} bash -euo pipefail <<'PROBAND_FAMILY' || { code=$?; printf '[ProbandFamilyVCF] failed exit_code=%s\n' "$code" >&2; exit "$code"; }
         log_phase() { printf '[ProbandFamilyVCF] phase=%s elapsed_seconds=%s\n' "$1" "$SECONDS" >&2; }
-        parents=(~{sep=" " parent_gvcfs})
-        indices=(~{sep=" " parent_gvcf_tbis})
-        members=(~{sep=" " sample_names})
+        parents=(~{sep(" ", parent_gvcfs)})
+        indices=(~{sep(" ", parent_gvcf_tbis)})
+        members=(~{sep(" ", sample_names)})
         if [ "${#parents[@]}" -ne 2 ] || [ "${#indices[@]}" -ne 2 ] || [ "${#members[@]}" -ne 3 ]; then
             echo "ProbandFamilyVCF requires a proband and two parents" >&2
             exit 1
@@ -181,7 +181,7 @@ task ProbandFamilyVCF {
         # split and proband filtering instead of writing two full-family VCFs.
         bcftools merge --gvcf "$reference" -m both --threads ~{threads} -O u \
             proband.normalized.vcf.gz parent.0.evidence.vcf.gz parent.1.evidence.vcf.gz \
-            | bcftools view -s "~{sep="," sample_names}" -O u \
+            | bcftools view -s "~{sep(",", sample_names)}" -O u \
             | bcftools norm -m -any -O u \
             | bcftools view -i "$expression" -O z -o family.anchored.vcf.gz
 

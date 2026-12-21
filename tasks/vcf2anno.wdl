@@ -18,7 +18,7 @@ task InitializeVcf {
             --vcf "~{vcf}" \
             --assembly "~{assembly}" \
             --reference "~{ref_dir}/~{fasta}" \
-            --sample-name "~{default='' sample_name}" \
+            --sample-name "~{select_first([sample_name, ""])}" \
             --threads ~{threads}
     >>>
 

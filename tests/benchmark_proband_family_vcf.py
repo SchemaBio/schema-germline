@@ -34,7 +34,7 @@ if not (root/'fixture.json').exists():
  (root/'fixture.json').write_text(json.dumps({'proband_sites':a.sites,'parent_refblocks_each':(length+a.block-1)//a.block,'reference_bases':length}))
 source=(Path(__file__).resolve().parents[1]/'tasks/glnexus.wdl').read_text(encoding='utf-8')
 block=re.search(r'task ProbandFamilyVCF\s*\{.*?command <<<(.*?)>>>',source,re.S).group(1)
-inputs={'prefix':'fixture','proband_vcf':'/bench/proband.vcf.gz','sep=" " parent_gvcfs':'/bench/father.vcf.gz /bench/mother.vcf.gz','sep=" " parent_gvcf_tbis':'/bench/father.vcf.gz.tbi /bench/mother.vcf.gz.tbi','sep=" " sample_names':'proband father mother','sep="," sample_names':'proband,father,mother','ref_dir':'/bench','fasta':'ref.fa','threads':'4','max_seconds':'120'}
+inputs={'prefix':'fixture','proband_vcf':'/bench/proband.vcf.gz','sep(" ", parent_gvcfs)':'/bench/father.vcf.gz /bench/mother.vcf.gz','sep(" ", parent_gvcf_tbis)':'/bench/father.vcf.gz.tbi /bench/mother.vcf.gz.tbi','sep(" ", sample_names)':'proband father mother','sep(",", sample_names)':'proband,father,mother','ref_dir':'/bench','fasta':'ref.fa','threads':'4','max_seconds':'120'}
 command=textwrap.dedent(re.sub(r'~\{([^}]+)\}',lambda m:inputs[m[1]],block))
 setup='set -euo pipefail\nfor s in proband father mother; do if [ ! -s /bench/$s.vcf.gz.tbi ]; then bgzip -c /bench/$s.vcf > /bench/$s.vcf.gz; bcftools index -t /bench/$s.vcf.gz; fi; done\nmkdir -p /bench/'+a.name+'\ncd /bench/'+a.name+'\nPS4=\'+${SECONDS}s \'\nset -x\n'
 (root/(a.name+'.sh')).write_text(setup+command,encoding='utf-8',newline='\n')

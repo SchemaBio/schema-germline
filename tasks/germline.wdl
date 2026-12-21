@@ -208,9 +208,9 @@ task SNPInDelReport {
     command <<<
         set -euo pipefail
         # Existing single/trio calls continue deriving sex from SRY reads.
-        sex="~{default='' sex}"
+        sex="~{select_first([sex, ""])}"
         if [ -z "$sex" ]; then
-            sry_file="~{default='' sry_file}"
+            sry_file="~{if defined(sry_file) then sry_file else ""}"
             if [ -z "$sry_file" ]; then
                 echo "SNPInDelReport requires sex or sry_file" >&2
                 exit 1
@@ -221,7 +221,7 @@ task SNPInDelReport {
                 sex="male"
             fi
         fi
-        sample_names="~{default='' sample_names}"
+        sample_names="~{select_first([sample_names, ""])}"
         if [ -z "$sample_names" ]; then sample_names="~{prefix}"; fi
         extra_args=()
         if ~{if preserve_calls then "true" else "false"}; then
@@ -238,7 +238,7 @@ task SNPInDelReport {
             --sex "$sex" \
             --names "$sample_names" \
             "${extra_args[@]}"
-        expected_count="~{default='' expected_variant_count}"
+        expected_count="~{if defined(expected_variant_count) then "~{expected_variant_count}" else ""}"
         if [ -n "$expected_count" ]; then
             actual_count=$(awk 'END {print NR-1}' "~{prefix}.snv_indel.txt")
             if [ "$actual_count" -ne "$expected_count" ]; then
@@ -384,7 +384,7 @@ task UniversalMergeVcfs {
 
         # 1. 汇聚文件并建立软链接
         # 将分散在不同目录的 VCF 和 TBI 链接到当前目录，确保 bcftools 能找到配对索引
-        VCF_ARRAY=(~{sep=' ' vcfs})
+        VCF_ARRAY=(~{sep(" ", vcfs)})
 
         for f in "${VCF_ARRAY[@]}"; do
             fname=$(basename "$f")
@@ -539,7 +539,7 @@ task PrepareCNVReference {
     command <<<
         set -euo pipefail
         if [ "~{defined(bed)}" = true ]; then
-            bed_args=(--bed "~{default="" bed}")
+            bed_args=(--bed "~{if defined(bed) then bed else ""}")
         else
             bed_args=()
         fi

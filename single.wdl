@@ -179,7 +179,7 @@ workflow SingleWES {
         fasta = ref_fasta_name,
         bed = FixBed.fixed_bed,
         threads = 16,
-        flank_size = 50,
+        flank_size = flank_size,
         ref_dir = ref_dir
     }
 

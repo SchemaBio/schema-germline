@@ -95,8 +95,8 @@ task CNVKitReference {
     command <<<
         set -euo pipefail
         cnvkit.py reference -f "~{ref_dir}/~{fasta}" -o ~{prefix}.cnvkit.ref.cnn \
-            ~{sep=" " target_coverages} \
-            ~{sep=" " antitarget_coverages}
+            ~{sep(" ", target_coverages)} \
+            ~{sep(" ", antitarget_coverages)}
     >>>
 
     output {

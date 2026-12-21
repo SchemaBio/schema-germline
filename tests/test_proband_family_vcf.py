@@ -29,10 +29,10 @@ class ProbandFamilyTest(unittest.TestCase):
         block = re.search(r"task ProbandFamilyVCF\s*\{.*?command <<<(.*?)>>>", source, re.S).group(1)
         inputs = {
             'prefix': 'fixture', 'proband_vcf': 'proband.vcf.gz',
-            'sep=" " parent_gvcfs': " ".join(f"{s}.vcf.gz" for s in parent_order),
-            'sep=" " parent_gvcf_tbis': " ".join(f"{s}.vcf.gz.tbi" for s in parent_order),
-            'sep=" " sample_names': "proband father mother",
-            'sep="," sample_names': "proband,father,mother",
+            'sep(" ", parent_gvcfs)': " ".join(f"{s}.vcf.gz" for s in parent_order),
+            'sep(" ", parent_gvcf_tbis)': " ".join(f"{s}.vcf.gz.tbi" for s in parent_order),
+            'sep(" ", sample_names)': "proband father mother",
+            'sep(",", sample_names)': "proband,father,mother",
             'ref_dir': '.', 'fasta': 'ref.fa', 'threads': '1', 'max_seconds': str(max_seconds),
         }
         command = textwrap.dedent(re.sub(r"~\{([^}]+)\}", lambda m: inputs[m[1]], block))
