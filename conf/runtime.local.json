@@ -1,0 +1,124 @@
+{
+    "Germline": {
+        "container": "schemabio/germline:v0.3.0",
+        "cpu": 4,
+        "memory": "8 GiB"
+    },
+    "GermlineLight": {
+        "container": "schemabio/germline:v0.3.0",
+        "cpu": 2,
+        "memory": "4 GiB"
+    },
+    "UniversalMergeVcfs": {
+        "container": "schemabio/germline:v0.3.0",
+        "cpu": 8,
+        "memory": "32 GiB"
+    },
+    "Fastp": {
+        "container": "schemabio/mapping:v1.2.0",
+        "cpu": 16,
+        "memory": "32 GiB",
+        "__comment__": "fastp 最大推荐线程数为 16，超过 16 线程收益极低且可能触发工具上限"
+    },
+    "BwaAlign": {
+        "container": "schemabio/mapping:v1.2.0",
+        "cpu": 16,
+        "memory": "32 GiB",
+        "__comment__": "bwa/minibwa 最大推荐线程数为 32；启用 minibwa 时建议内存不少于 32 GiB"
+    },
+    "FastDup": {
+        "container": "schemabio/mapping:v1.2.0",
+        "cpu": 16,
+        "memory": "32 GiB"
+    },
+    "Xamdst": {
+        "container": "schemabio/mapping:v1.2.0",
+        "cpu": 8,
+        "memory": "16 GiB"
+    },
+    "SamtoolsSexCheck": {
+        "container": "schemabio/mapping:v1.2.0",
+        "cpu": 4,
+        "memory": "8 GiB"
+    },
+    "GATK": {
+        "container": "schemabio/gatk:4.6.2.0",
+        "cpu": 4,
+        "memory": "8 GiB"
+    },
+    "CollectQCMetrics": {
+        "container": "schemabio/gatk:4.6.2.0",
+        "cpu": 8,
+        "memory": "16 GiB"
+    },
+    "CNVKit": {
+        "container": "schemabio/cnvkit:0.9.13.2",
+        "cpu": 4,
+        "memory": "8 GiB"
+    },
+    "CNVKitCoverage": {
+        "container": "schemabio/cnvkit:0.9.13.2",
+        "cpu": 8,
+        "memory": "8 GiB"
+    },
+    "VEP": {
+        "container": "schemabio/vep:116.0",
+        "cpu": 8,
+        "memory": "24 GiB"
+    },
+    "VEP_Parallel": {
+        "container": "schemabio/vep:116.0",
+        "cpu": 2,
+        "memory": "6 GiB"
+    },
+    "DeepVariant": {
+        "container": "schemabio/deepvariant:1.10.0",
+        "cpu": 16,
+        "memory": "32 GiB"
+    },
+    "DeepTrio": {
+        "container": "google/deepvariant:deeptrio-1.10.0",
+        "cpu": 16,
+        "memory": "32 GiB"
+    },
+    "GLNexus": {
+        "container": "schemabio/glnexus:v1.4.1",
+        "cpu": 16,
+        "memory": "32 GiB"
+    },
+    "Whatshap": {
+        "container": "schemabio/whatshap:2.8",
+        "cpu": 2,
+        "memory": "4 GiB"
+    },
+    "CNVAnno": {
+        "container": "schemabio/cnvanno:v0.0.2",
+        "cpu": 4,
+        "memory": "8 GiB"
+    },
+    "ExpansionHunter": {
+        "container": "schemabio/expansionhunter:5.0.0",
+        "cpu": 8,
+        "memory": "16 GiB"
+    },
+    "Stranger": {
+        "container": "schemabio/stranger:v0.10.0.1",
+        "cpu": 4,
+        "memory": "8 GiB"
+    },
+    "AutoMap": {
+        "container": "schemabio/automap:1.3",
+        "cpu": 4,
+        "memory": "8 GiB"
+    },
+    "TIEA_WES": {
+        "container": "schemabio/tiea_wes:2.0.1",
+        "cpu": 4,
+        "memory": "8 GiB"
+    },
+    "Peddy": {
+        "container": "schemabio/peddy:0.4.8",
+        "cpu": 8,
+        "memory": "16 GiB"
+    }
+}
