@@ -33,9 +33,8 @@ workflow CNVBaseline {
     String ref_fasta_name = basename(fasta)
     Int total_threads = 16
     call GERMLINE.ValidateBaselineInputs as ValidateInputs {
-        input:
-            read_1_count = length(read_1),
-            read_2_count = length(read_2)
+        read_1_count = length(read_1),
+        read_2_count = length(read_2)
     }
     Int num_samples = ValidateInputs.sample_count
 
@@ -48,24 +47,21 @@ workflow CNVBaseline {
     Int cnvkit_threads = if base_threads < 8 then 8 else if base_threads > 16 then 16 else base_threads
 
     call GERMLINE.FixBed as FixBed {
-        input:
-            bed = bed
+        bed = bed
     }
 
     call GERMLINE.TargetBed as TargetBed {
-        input:
-            prefix = prefix,
-            bed = FixBed.fixed_bed,
-            assembly = assembly
+        prefix = prefix,
+        bed = FixBed.fixed_bed,
+        assembly = assembly
     }
 
     call CNVKIT.CNVKitAntitarget as CNVKitAntitarget {
-        input:
-            prefix = prefix,
-            target_bed = TargetBed.target_bed,
-            fasta = ref_fasta_name,
-            assembly = assembly,
-            ref_dir = ref_dir
+        prefix = prefix,
+        target_bed = TargetBed.target_bed,
+        fasta = ref_fasta_name,
+        assembly = assembly,
+        ref_dir = ref_dir
     }
 
     scatter (i in range(num_samples)) {
@@ -74,49 +70,44 @@ workflow CNVBaseline {
         String clean_name = sub(raw_filename, "\\.fastq\\.gz$|\\.fq\\.gz$", "")
 
         call FASTP.Fastp as Fastp {
-            input:
-                prefix = "~{prefix}_sample~{i}",
-                read_1 = read_1[i],
-                read_2 = read_2[i],
-                threads = fastp_threads
+            prefix = "~{prefix}_sample~{i}",
+            read_1 = read_1[i],
+            read_2 = read_2[i],
+            threads = fastp_threads
         }
 
         call BWAMEM.BwaAlign as BwaAlign {
-            input:
-                prefix = "~{prefix}_sample~{i}",
-                read_1 = Fastp.clean_read_1,
-                read_2 = Fastp.clean_read_2,
-                ref_dir = ref_dir,
-                ref_fasta_name = ref_fasta_name,
-                threads = bwa_threads
+            prefix = "~{prefix}_sample~{i}",
+            read_1 = Fastp.clean_read_1,
+            read_2 = Fastp.clean_read_2,
+            ref_dir = ref_dir,
+            ref_fasta_name = ref_fasta_name,
+            threads = bwa_threads
         }
 
         call FASTDUP.FastDup as Markdup {
-            input:
-                prefix = "~{prefix}_sample~{i}",
-                bam = BwaAlign.out_bam,
-                bai = BwaAlign.out_bai,
-                threads = bwa_threads
+            prefix = "~{prefix}_sample~{i}",
+            bam = BwaAlign.out_bam,
+            bai = BwaAlign.out_bai,
+            threads = bwa_threads
         }
         
         call CNVKIT.CNVKitCoverage as CNVKitCoverage {
-            input:
-                prefix = "~{prefix}_sample~{i}",
-                target_bed = TargetBed.target_bed,
-                antitarget_bed = CNVKitAntitarget.antitarget_bed,
-                bam = Markdup.markdup_bam,
-                bai = Markdup.markdup_bai,
-                threads = cnvkit_threads
+            prefix = "~{prefix}_sample~{i}",
+            target_bed = TargetBed.target_bed,
+            antitarget_bed = CNVKitAntitarget.antitarget_bed,
+            bam = Markdup.markdup_bam,
+            bai = Markdup.markdup_bai,
+            threads = cnvkit_threads
         }
     }
 
     call CNVKIT.CNVKitReference as CNVKitReference {
-        input:
-            prefix = prefix,
-            fasta = ref_fasta_name,
-            target_coverages = CNVKitCoverage.target_coverage,
-            antitarget_coverages = CNVKitCoverage.antitarget_coverage,
-            ref_dir = ref_dir
+        prefix = prefix,
+        fasta = ref_fasta_name,
+        target_coverages = CNVKitCoverage.target_coverage,
+        antitarget_coverages = CNVKitCoverage.antitarget_coverage,
+        ref_dir = ref_dir
     }
 
     output {

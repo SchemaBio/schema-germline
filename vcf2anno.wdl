@@ -24,58 +24,53 @@ workflow VCF2Anno {
     String ref_fasta_name = basename(fasta)
 
     call VCF.InitializeVcf as InitializeVcf {
-        input:
-            prefix = prefix,
-            vcf = vcf,
-            assembly = assembly,
-            fasta = ref_fasta_name,
-            ref_dir = ref_dir,
-            sample_name = sample_name,
-            threads = if threads > 4 then 4 else threads
+        prefix = prefix,
+        vcf = vcf,
+        assembly = assembly,
+        fasta = ref_fasta_name,
+        ref_dir = ref_dir,
+        sample_name = sample_name,
+        threads = if threads > 4 then 4 else threads
     }
 
     # Infer from selected original records, before multiallelic splitting.
     call VCF.InferVcfSex as InferSex {
-        input:
-            prefix = prefix,
-            vcf = InitializeVcf.selected_vcf,
-            sample_name = InitializeVcf.selected_sample,
-            minimum_sites = sex_min_sites,
-            female_max_ratio = female_max_ratio,
-            male_min_ratio = male_min_ratio
+        prefix = prefix,
+        vcf = InitializeVcf.selected_vcf,
+        sample_name = InitializeVcf.selected_sample,
+        minimum_sites = sex_min_sites,
+        female_max_ratio = female_max_ratio,
+        male_min_ratio = male_min_ratio
     }
 
     # Fork workers replace the old chromosome split/merge path for this workflow.
     if (InitializeVcf.variant_count > 0) {
         call VEP.VEP as Annotate {
-            input:
-                prefix = prefix,
-                vcf = InitializeVcf.normalized_vcf,
-                assembly = assembly,
-                fasta = ref_fasta_name,
-                ref_dir = ref_dir,
-                cache_dir = cache_dir,
-                schema_bundle = schema_bundle,
-                threads = threads,
-                clinvar_version = clinvar_version
+            prefix = prefix,
+            vcf = InitializeVcf.normalized_vcf,
+            assembly = assembly,
+            fasta = ref_fasta_name,
+            ref_dir = ref_dir,
+            cache_dir = cache_dir,
+            schema_bundle = schema_bundle,
+            threads = threads,
+            clinvar_version = clinvar_version
         }
     }
 
     call VCF.IndexAnnotatedVcf as IndexAnnotatedVcf {
-        input:
-            prefix = prefix,
-            normalized_vcf = InitializeVcf.normalized_vcf,
-            vep_vcf = select_first([Annotate.out_vcf, InitializeVcf.normalized_vcf]),
-            variant_count = InitializeVcf.variant_count
+        prefix = prefix,
+        normalized_vcf = InitializeVcf.normalized_vcf,
+        vep_vcf = select_first([Annotate.out_vcf, InitializeVcf.normalized_vcf]),
+        variant_count = InitializeVcf.variant_count
     }
 
     call GERMLINE.SNPInDelReport as SNPInDelReport {
-        input:
-            prefix = prefix,
-            vep_vcf = IndexAnnotatedVcf.annotated_vcf,
-            sex = InferSex.sex,
-            external_vcf = true,
-            expected_variant_count = InitializeVcf.variant_count
+        prefix = prefix,
+        vep_vcf = IndexAnnotatedVcf.annotated_vcf,
+        sex = InferSex.sex,
+        external_vcf = true,
+        expected_variant_count = InitializeVcf.variant_count
     }
 
     output {
